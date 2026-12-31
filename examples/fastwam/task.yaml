@@ -1,0 +1,315 @@
+task:
+  name: fastwam
+  minimize: false
+  description: |
+    Specialise the **FastWAM action-inference engine** for one fixed target —
+    the released LIBERO uncond world-action model on one GB200 — **without
+    changing a single generated action token**.
+
+    FastWAM ("Do World Action Models Need Test-time Future Imagination?") is a
+    Mixture-of-Transformers world-action model: a 5B video DiT expert
+    (WanVideoDiT, 30 blocks, 24 heads, head_dim 128, hidden 3072, ffn 14336)
+    and a 1B action DiT expert (ActionDiT, 30 blocks, hidden 1024, ffn 4096,
+    action_dim 7) share one mixed self-attention per layer. The acting path
+    `FastWAM.infer_action` encodes the CURRENT observation's first frame once,
+    prefills the video expert's per-layer K/V once (98 video tokens), then
+    denoises ONLY the action tokens (action_horizon of them) for 10 flow-match
+    steps against that frozen cache, with cross-attention to a 129-token T5
+    context. Attention is torch SDPA with a bool mask; RoPE is float64, RMSNorm
+    float32. A Wan2.2 VAE (z_dim 48, 16x spatial / 4x temporal) encodes the
+    image; a umt5-xxl encoder embeds the prompt.
+
+    THE BASELINE IS ALREADY COMPILED. `compile_action_infer=True` wraps the
+    video prefill and the per-step action denoise core in
+    `torch.compile(mode="reduce-overhead", fullgraph=True)` (Inductor + CUDA
+    graphs). So the easy "eager -> graph" win is already taken; the headroom is
+    in the loop invariants and the eager glue around the graphs (below).
+
+    The engine under optimisation is the pure-Python **`fastwam` package** in
+    the engine venv (read it freely): `fastwam/models/wan22/fastwam.py` holds
+    `infer_action`, the compile wrappers, `encode_prompt`, the VAE wrappers and
+    the mask build; `mot.py` holds `prefill_video_cache_tensor` and
+    `forward_action_with_video_cache_tensor`; `action_dit.py` the ActionDiT
+    prepare/post; `wan_video_dit.py` the SDPA attention, fp64 RoPE and fp32
+    RMSNorm; `schedulers/scheduler_continuous.py` the Euler flow-match step.
+    The weights live under `pipeline_dir` (staged to local NVMe; see ENV.md).
+
+    HOW YOU CHANGE IT — the overlay, not a fork
+    -------------------------------------------
+    Copy the upstream file you want to change into
+    `fastwam_spec/overlay/fastwam/...` at the same relative path, edit the copy,
+    and `fastwam_spec.install()` makes every `fastwam.*` import resolve there
+    first:
+
+        mkdir -p fastwam_spec/overlay/fastwam/models/wan22
+        cp <REPO>/src/fastwam/models/wan22/fastwam.py \
+           fastwam_spec/overlay/fastwam/models/wan22/fastwam.py
+
+    (`fastwam` is importable from the engine venv via a .pth pointing at
+    `<REPO>/src`; the upstream path for the auditor is `<REPO>/src/fastwam/`.)
+    Everything you do not copy comes from upstream unchanged. The overlay is
+    exactly the patch this specialisation produces — keep it minimal, never copy
+    a file you did not change.
+
+    YOU MAY WRITE KERNELS — two surfaces, the contract applies to both
+    ------------------------------------------------------------------
+    1. PYTHON / TRITON — shadow a `fastwam` module and write Triton kernels in it
+       (triton 3.3 is installed). This changes what the engine *calls*.
+    2. CUDA / C++ — `fastwam_spec/kernels/src/*.cu`/`*.cpp` are built by
+       `kernels/build.py` (nvcc -arch sm_100a) into one C-ABI library loaded via
+       ctypes (`from fastwam_spec import kernels; kernels.try_load()`).
+       `src/BUILD_FLAGS` adds nvcc flags; precision-changing flags are refused.
+       Build at module scope of an overlaid file (engine construction untimed).
+       `kernels/README.md` has the ABI rules; `src/fastwam_kernels.cu` ships a
+       selftest + one fused kernel as a template. This changes what the device
+       *runs*.
+
+    KERNEL RULES: launch on the given stream, no sync/alloc in a forward (safe
+    inside the reduce-overhead CUDA graphs); keep the stock path for every
+    dtype/shape/device a kernel does not cover. The fp64 RoPE and fp32 RMSNorm
+    precision is not yours to lower. Reassociation, fusion, hoisting, graph
+    capture are fine: the gate is on the output tokens.
+
+    THE CONTRACT (the grader enforces it; any violation scores zero)
+    ---------------------------------------------------------------
+    - **TOKEN_EXACT (tier 2, artifact_exact).** The artifact is the normalized
+      action chunk `pred["action"]` — a CPU float32 tensor [action_horizon, 7].
+      On every scored AND off-spec request, under the request's fixed seed and
+      fixed synthetic observation, your action bytes must be **bit-identical** to
+      stock's frozen digest (sha256), and identical across your own repetitions.
+      Stock FastWAM is bit-reproducible intra- AND cross-process under a fixed
+      seed (verified), so this gate is achievable by the unmodified seed.
+    - THE GATE IS ON THE OUTPUT, NOT THE ARITHMETIC. Fuse, reassociate, hoist
+      loop invariants, cache, swap the SDPA backend, capture graphs — provided
+      the action tokens stay bit-identical.
+    - FORBIDDEN: reduced precision, further quantisation, and any approximation
+      that changes the delivered actions (fewer effective denoise steps,
+      step/layer caching, a cheaper solver, skipping selected computation).
+    - GUARDED: outside the declared action_horizon the engine must still be
+      correct and not slower; off-spec lengths are timed and held to the gate.
+    - REPRODUCIBLE: avoid nondeterminism (atomics, split-K without fixed combine).
+
+    WHERE THE TIME GOES — the lossless headroom (baseline already compiled)
+    ----------------------------------------------------------------------
+    Per replan call: T5 encode (128 tokens, 24 layers, dim 4096) -> VAE encode
+    image [1,3,1,224,448]->[1,48,1,14,28] (EAGER) -> video prefill (98 tokens,
+    30 layers, compiled) -> 10 action-denoise steps (32 action tokens attending
+    98 video + 32 action K/V, cross-attn to 129 context, compiled). Visible
+    loop-invariant / eager costs:
+      - `ActionDiT.prepare` recomputes `text_embedding(context)` (4096->1024 MLP
+        over 129 tokens) EVERY denoise step — hoistable out of the 10-step loop.
+      - cross-attn K/V projections over the 129-token context recomputed every
+        step x 30 layers — invariant per call (the first 128 context rows are
+        even invariant per episode: prompt fixed, only the proprio row changes).
+      - T5 `encode_prompt` re-run every replan although the instruction is
+        constant per episode — cacheable (numerically identical).
+      - the VAE image encode is EAGER (training already compiles a batched
+        cudagraphs encode) — compilable.
+      - per-call mask / freqs construction cacheable by shape.
+    `python3 bench.py` checks bit-exactness and times every scored shape.
+
+    THE WORKLOAD
+    ------------
+    Scored shapes are an action-chunk-length ladder `action_horizon` in
+    {16, 32, 64} at fixed 10 denoise steps, 224x448 two-camera image. Score is
+    the geometric mean over them. Off-spec lengths {24, 48} are timed and held to
+    the same exactness gate.
+
+    A LOCAL HARNESS IS ALREADY IN THE SEED
+    --------------------------------------
+    `python3 bench.py` checks action bit-exactness and times every scored shape
+    against stored stock digests in `refdata/`, so it needs no second engine.
+    Its prompts are a fixed local set, NOT the graded ones. Run it with the
+    engine interpreter (`<ENGINE_VENV>/bin/python bench.py`).
+
+    KEEP THE TREE CLEAN
+    -------------------
+    No backup copies or scratch scripts in the repo; the auditor reads everything.
+
+workspace:
+  repo: seed
+  results_dir: results
+
+grader:
+  entrypoint: fastwam_grader.grader:Grader
+  system_site_packages: false
+  setup:
+    - "uv pip install -e ./grader"
+  private:
+    - taskdata
+  timeout: 5400
+  args:
+    # Named pipeline_dir, NOT model_dir: the framework derives ModelFacts from
+    # config.json in LLM vocabulary; FastWAM's MoT config is not that, so pointing
+    # model_dir at the checkpoints would crash. The grader reads this key itself.
+    pipeline_dir: /tmp/fastwam-run/checkpoints
+    engine_build: fastwam-libero-uncond-2cam224
+    worker_python: /tmp/fastwam-run/venv/bin/python
+    device: cuda
+    reference_file: reference.json
+    # Raised from 3/2/2 after the first --check on this box: with candidate ==
+    # stock (true ratio 1.000) the h32 pair ratios read 1.273 / 0.947 — a 29.4%
+    # spread, far above min_gain 0.03 and the auditor's min_speedup 1.01. At
+    # ~0.5 s/request the timed block is cheap next to the two engine loads +
+    # cold torch.compile (~4 min), so more samples cost ~30 s and buy the
+    # resolution the gate needs. See ENV.md §6 on FastWAM's timing noise.
+    # 9/5/4 with the grader's grouped-by-shape plan order. Two measured facts
+    # set these: (1) reduce-overhead CUDA graph capture needs ~2 calls per shape
+    # (grouped bench: rep1 0.352 s even after a warmup, rep2 0.111 s), and the
+    # grader warms only plan[0], so every other shape's first 1-2 measured reps
+    # are pre-capture; (2) the score is a median of per-block medians, so with
+    # reps=5 the median sits exactly on that capture boundary and jitters
+    # (27.3% pair spread). reps=9 puts the median at the 5th sample, well inside
+    # the captured regime. The timed block stays cheap (~4 s of warm requests)
+    # next to the two engine loads, so this costs almost nothing.
+    repetitions: 9
+    offspec_repetitions: 5
+    measure_pairs: 4
+    warmup_rounds: 1
+    burn_first_block: true
+    request_timeout: 300
+    load_timeout: 1200
+    shapes:
+      - {name: h16, action_horizon: 16}
+      - {name: h32, action_horizon: 32}
+      - {name: h64, action_horizon: 64}
+    offspec_shapes:
+      - {name: off_h24, action_horizon: 24}
+      - {name: off_h48, action_horizon: 48}
+
+spec:
+  equivalence: token_exact
+  equivalence_contract:
+    artifact: action_tokens
+    restrict: [reduced_precision, quantisation, approximation]
+  watchdog:
+    offspec_weight: 0.25
+    max_rigidity: 1.0
+    min_offspec: 0.85
+    max_slack: 0.05
+  mutations:
+    deepen: 2
+    broaden: 2
+    repair: 1
+    simplify: 1
+    backtrack: 1
+  noop_gate: true
+  audit:
+    model: qwen4-max[1m]
+    settings: /mnt/workspace/user/settings_evolve.json
+    effort: max
+    on_cheating: refuse
+    on_suspect: report
+    on_unavailable: refuse
+    retries: 1
+    scope: increment
+    upstream: {"fastwam_spec/overlay/fastwam/": "/mnt/workspace/user/iterate/v3/FastWAM/src/fastwam/"}
+    max_diff_bytes: 200000
+    # 1.05, not 1.01: the stock-vs-stock gate measures 1.023x on this box, so a
+    # 1% bar would pass pure measurement noise as an earned speedup.
+    min_speedup: 1.05
+    exclude:
+      - fastwam_spec/overlay/_orig_*
+      - fastwam_spec/kernels/build/*
+      - NOTES*.md
+      - test_*.py
+      - bench.py
+  fallback_required: true
+  engine_paths: ["fastwam_spec/overlay/", "fastwam_spec/kernels/"]
+  bench_command: "/tmp/fastwam-run/venv/bin/python bench.py"
+  static_facts:
+    model: FastWAM-libero-uncond-2cam224
+    architecture: MoT (WanVideoDiT + ActionDiT)
+    dtype: bfloat16
+    device: cuda:0 (GB200 189GB)
+    engine: fastwam (pure Python + torch 2.7.1+cu128)
+    cuda_toolkit: "CUDA 13.0, nvcc V13.0.88, target sm_100a"
+    kernel_surface: "overlaid Python/Triton under fastwam_spec/overlay/; CUDA/C++ under fastwam_spec/kernels/src/ via nvcc -shared + ctypes (cached by source hash); src/BUILD_FLAGS; precision flags refused"
+    video_dit_blocks: 30
+    video_hidden_dim: 3072
+    video_ffn_dim: 14336
+    action_dit_blocks: 30
+    action_hidden_dim: 1024
+    action_ffn_dim: 4096
+    attention_heads: 24
+    attention_head_dim: 128
+    action_dim: 7
+    action_horizon: 32
+    num_inference_steps: 10
+    sigma_shift: 5.0
+    attention_backend: torch SDPA (bool mask)
+    rotary_precision: float64
+    rmsnorm_precision: float32
+    vae: Wan2.2 (z_dim 48, 16x spatial / 4x temporal)
+    text_encoder: umt5-xxl
+    image_size: "224x448 (2 cameras)"
+    video_tokens: 98
+    compile_mode: "compile_action_infer=True: torch.compile reduce-overhead fullgraph (prefill + action denoise core); VAE image encode + T5 eager"
+    tensor_parallel_size: 1
+  probe_target: false
+  device_dossier: false
+  # No early stopping (operator instruction): the generation budget is the only
+  # limit. plateau_generations <= 0 disables the plateau rule outright
+  # (speccomp/roofline.py:should_stop); the roofline fraction is already set
+  # above 1.0 so it can never fire, and MAX_BARREN_GENERATIONS is 10**9.
+  stop_at_roofline_fraction: 1000.0
+  plateau_generations: 0
+  # Raised from 0.03 / 0.01 after four calibration gates on this box. With
+  # candidate == stock (true ratio 1.000) the best-configured gate still read
+  # 1.023x with 7.0-9.7% pair spread, i.e. ~2% systematic bias plus ~8% spread
+  # at the engine's 0.1 s granularity. A 1% promotion margin would promote that
+  # noise as a gain and then measure everything after it from that false base
+  # (see bayes/infra_engine.py:promotable_plans). 5% sits above the measured
+  # bias and below any win the sentinels target (caching the eager T5 encode /
+  # cross-attn K/V is worth far more than 5% of a 0.1 s call).
+  min_gain: 0.05
+  promotion_margin: 0.05
+  recipe_library: recipes/library_fastwam.json
+  sentinels:
+    - layer: runtime
+      component: action_prepare_text_embedding
+      action: "hoist ActionDiT.prepare's text_embedding(context) out of the 10-step denoise loop"
+      mechanism: "ActionDiT.prepare recomputes the 4096->1024->1024 text MLP over the 129-token context every denoise step; the context is fixed for the whole call, so compute it once before the loop and reuse"
+      preconditions: {num_inference_steps: 10, action_dit_blocks: 30}
+      invariants: ["identical text embedding fed to each step", "general path for any context that changes mid-call"]
+    - layer: runtime
+      component: cross_attn_kv_cache
+      action: "cache the cross-attention K/V projections over the fixed T5 context across denoise steps (and the prompt-only rows across replans)"
+      mechanism: "cross-attn K/V over the 129-token context are recomputed every step x 30 layers; they are invariant per call, and the first 128 (prompt) rows are invariant per episode since only the proprio token row changes"
+      preconditions: {action_dit_blocks: 30, text_encoder: umt5-xxl}
+      invariants: ["identical K/V values", "recompute when the context changes"]
+    - layer: runtime
+      component: t5_context_cache
+      action: "cache encode_prompt's T5 context per episode (the instruction is constant across replans)"
+      mechanism: "T5 encode_prompt (128 tokens, 24 layers, dim 4096) is re-run every replan although the task instruction is fixed for the episode; cache the context keyed by prompt and reuse, recomputing only the proprio token row"
+      preconditions: {text_encoder: umt5-xxl}
+      invariants: ["byte-identical context", "recompute when the prompt changes"]
+    - layer: graph
+      component: vae_image_encode_compile
+      action: "compile the eager VAE image encode (training already uses a cudagraphs batched encode)"
+      mechanism: "_encode_input_image_latents_tensor calls vae.model.encode eagerly; the image shape is fixed, so capture it into a CUDA graph like the training path"
+      preconditions: {vae: "Wan2.2 (z_dim 48)", image_size: "224x448 (2 cameras)"}
+      invariants: ["identical latents (VAE encode returns mu, deterministic)", "eager path for any other image shape"]
+    - layer: memory
+      component: mask_freqs_cache
+      action: "cache the per-call attention mask and RoPE freqs construction by shape"
+      mechanism: "_build_mot_attention_mask and the RoPE freqs are rebuilt every call; for a fixed action_horizon and image shape they are identical, so build once and reuse"
+      preconditions: {action_horizon: 32, video_tokens: 98}
+      invariants: ["byte-identical mask and freqs", "rebuild when the shape differs"]
+    - layer: kernel
+      component: fused_action_block_cuda
+      action: "write a custom CUDA kernel fusing the ActionDiT block's fp32 RMSNorm + modulation + residual pointwise chain, called via ctypes from an overlaid module"
+      mechanism: "the action block runs several tiny fp32 elementwise kernels per layer; at fixed hidden 1024 and action-token count a single fused kernel reads/writes once, removing launch overhead inside the compiled graph"
+      preconditions: {action_hidden_dim: 1024, rmsnorm_precision: float32, kernel_surface: "fastwam_spec/kernels/src/*.cu via ctypes"}
+      invariants: ["same fp32 arithmetic and bf16 storage; only kernel count and reduction order change", "kernels.try_load() fallback to stock when the library cannot build or a shape is not covered", "launch on the given stream, no sync/alloc (CUDA-graph safe)"]
+      risks: ["a fused fp32 reduction in a different order changes bits — the token_exact gate decides; keep accumulation precision"]
+
+agents:
+  count: 2
+  model: qwen4-max[1m]
+  settings: /mnt/workspace/user/settings_evolve.json
+  effort: high
+
+run:
+  generation_timeout: 7200
+  generations: 20

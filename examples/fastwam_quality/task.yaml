@@ -1,0 +1,398 @@
+task:
+  name: fastwam-quality
+  minimize: false
+  description: |
+    Specialise the **FastWAM action-inference engine** for the released LIBERO
+    uncond world-action model on one GB200, under a **tier-3 `quality_budget`**
+    contract: the delivered actions MAY change, as long as the robot still
+    succeeds on LIBERO within a success-rate tolerance. The gate is the **true
+    metric** (real rollouts), not a tensor proxy.
+
+    This is the **lossy** sibling of `examples/fastwam` (token_exact). That run
+    reached 2.5718x (101.2 ms -> 39.3 ms per action chunk) and then stalled:
+    every remaining candidate was a 1-5% gain, below the noise floor. The reason
+    is now MEASURED, not guessed, and it is the reason this task exists.
+
+    WHY token_exact HIT A WALL — measured profile of that champion
+    -----------------------------------------------------------
+    nsys with --cuda-graph-trace=node, h32, 10 warm calls (so kernels INSIDE the
+    reduce-overhead CUDA graphs are attributed individually):
+
+      device 35.51 ms/call, wall 40.18 ms  => host/launch gap 4.67 ms
+      7994 kernel launches per call
+
+      GEMM (cuBLASLt nvjet)          16.26 ms  45.8%   2796 kernels  avg 5.81 us
+      Attention (SDPA fmha)           7.19 ms  20.3%    659 kernels  avg 10.91 us
+      RoPE fp64 (triton + complex)    4.50 ms  12.7%   1678 kernels
+      LayerNorm/RMSNorm (triton)      2.40 ms   6.8%    988 kernels
+      other pointwise/copy            1.53 ms   4.3%   1059 kernels
+      GELU                            0.78 ms   2.2%    330 kernels
+      Conv (cuDNN, VAE)               0.73 ms   2.1%     26 kernels
+      layout + reduce + misc          1.21 ms   3.3%    169 kernels
+
+    GEMM + attention + conv = 24.18 ms (68.1%). Under token_exact those cannot be
+    replaced: a different accumulation order in a cuBLAS GEMM, amplified by
+    30 layers x 10 denoise steps, changes the action bytes. So the reachable
+    floor was ~25.8 ms and the search was stuck polishing the remaining 27%.
+
+    THE PHYSICS THIS TASK UNLOCKS — it is WEIGHT-STREAMING bound
+    -----------------------------------------------------------
+    Only 32 action tokens, so activations are tiny (a 32x1024 bf16 tensor is
+    64 KB; reading+writing it at 8 TB/s takes 16 ns). Yet every kernel takes
+    1.4-10.9 us: **150-670x slower than pure data movement**. Nothing here is
+    bandwidth-bound on activations; it is all per-kernel latency and occupancy.
+
+    The weights are the real traffic, per call:
+      ActionDiT   440 M params = 0.88 GB, re-read every denoise step (L2 cannot
+                  hold it) x 10 steps                = 8.81 GB
+      video expert 4.34 B params = 8.68 GB, read once = 8.68 GB
+      total 17.49 GB  @ ~8 TB/s HBM  = **2.19 ms physical floor**
+
+    Measured GEMM is 16.26 ms = 7.4x that floor (13.5% of bandwidth), because
+    M=32 is far below what cuBLAS tiles for. Effective compute is only
+    ~70 TFLOPS of ~2300 peak (3%). This is the skinny-GEMM / GEMV-like regime
+    where a purpose-built persistent kernel CAN beat cuBLAS substantially.
+
+    Rough targets if the weight stream is driven at 25/40/60% of HBM peak:
+    11.2 / 8.0 / 6.1 ms per chunk. **10 ms is in range.** That is the goal.
+
+    YOUR PRIMARY WEAPON — the megakernel
+    ------------------------------------
+    Write CUDA under `fastwam_spec/kernels/src/*.cu`, built by
+    `kernels/build.py` (nvcc -arch sm_100a, CUTLASS/CuTe headers available) into
+    one C-ABI library loaded via ctypes:
+
+        from fastwam_spec import kernels
+        lib = kernels.try_load()      # None if this host cannot build
+        if lib is not None: ...
+
+    `src/fastwam_kernels.cu` ships a selftest plus `fw_add_rmsnorm_bf16` as the
+    ABI template: `extern "C"`, raw pointers + `cudaStream_t`, bf16 storage with
+    fp32 accumulation. `src/BUILD_FLAGS` adds nvcc flags (e.g. -lcublasLt).
+
+    The megakernel idea, concretely for this engine: a persistent kernel that
+    keeps the 32-token activation working set resident in shared memory / TMEM
+    and STREAMS WEIGHTS through, fusing the norm / RoPE / modulation / residual
+    / GELU chain into the GEMM prologue and epilogue so intermediates never
+    round-trip HBM and the ~4500 pointwise kernel launches per call collapse.
+    sm_100a exposes tcgen05 / TMEM / block-scaled MMA for exactly this.
+
+    KERNEL RULES: launch on the stream you are given; no synchronisation and no
+    allocation inside a forward, so the kernel is safe inside the existing
+    reduce-overhead CUDA graphs; keep a working fallback for every dtype/shape
+    the kernel does not cover.
+
+    MANDATE: THIS RUN IS ABOUT WRITING CUDA, NOT RESHUFFLING GRAPHS
+    ------------------------------------------------------------
+    The seed is the finished token_exact champion. Its Python-side graph work is
+    DONE. Every direction below was already implemented and MEASURED on this
+    engine, on this device, and came back flat or worse. Re-proposing them wastes
+    a generation; the judge should rank them below any genuine kernel attempt.
+
+    | already tried (measured)                        | result vs its parent |
+    |-------------------------------------------------|----------------------|
+    | capture the whole 10-step action denoise loop    | +0.8%, and -2.2% in another gen |
+    | capture the video branch / steady-state path     | -2.2%                |
+    | concatenate q/k (and q/k/v) into one GEMM        | +0.7%, -0.07%        |
+    | channels_last for the VAE conv stack             | -0.8%, -1.4%         |
+    | pin cuBLASLt algorithms for the skinny GEMMs     | -1.7%, +0.2%         |
+    | side-stream / overlap the cross-KV hoist         | +0.6%                |
+    | pre-warm the compiled path at load               | -0.7% (load is untimed) |
+    | mark staging buffers static cudagraph inputs     | +4.9% (best of that family) |
+    | hoist per-step text_embedding / t_mod GEMMs      | +3.6%, -2.1%         |
+
+    Note the pattern: the whole family clusters in +-5%, i.e. inside the noise.
+    That is what "the Python side is exhausted" looks like in data.
+
+    What has NOT been tried, and is where the 45.8% + 20.3% actually lives:
+      * a persistent / megakernel CUDA implementation of the ActionDiT block that
+        streams weights and keeps the 32-token activations on chip
+      * a skinny-GEMM (M=32) kernel that beats cuBLASLt's 13.5% of HBM peak
+      * an attention kernel sized for 32 queries x ~130 keys instead of fmha's
+        long-sequence tiling (659 launches at 10.91 us each)
+      * fp8 / NVFP4 weight storage with in-kernel dequantisation, halving or
+        quartering the 17.49 GB per-call weight stream
+      * fewer effective denoise steps (now legal; each step re-reads 0.88 GB)
+
+    START SMALL AND MEASURE, then scale. The cheapest decisive experiment is one
+    FFN GEMM (1024->4096->1024, M=32) as a standalone kernel: report its effective
+    bandwidth. cuBLASLt gets ~13.5% of peak there. If your kernel reaches 30-40%,
+    the whole 8-12 ms target is credible and you should extend it to the block; if
+    it only matches cuBLAS, say so and pivot to fp8 weights or fewer steps rather
+    than polishing Python. A generation that produces a measured bandwidth number
+    for a new kernel is worth more than one that produces another flat graph variant.
+
+    HOW YOU CHANGE THE PYTHON SIDE — the overlay, not a fork
+    -------------------------------------------------------
+    Copy the upstream file into `fastwam_spec/overlay/fastwam/...` at the same
+    relative path and edit the copy; `fastwam_spec.install()` makes every
+    `fastwam.*` import resolve there first. Upstream for the auditor is
+    `<REPO>/src/fastwam/`. Never copy a file you did not change.
+
+    THE CONTRACT (the grader enforces it; any violation scores zero)
+    ---------------------------------------------------------------
+    - **QUALITY_BUDGET (tier 3).** The probe is `libero_success_rate` from REAL
+      LIBERO rollouts. Per-task candidate success rate must be >= the frozen
+      stock baseline minus `tolerance_points`. Aggregate: max drop over tasks.
+    - Score = inference speedup: stock inference-seconds / candidate
+      inference-seconds, measured by a CUDA-synchronised timer around
+      `FastWAM.infer_action` during the SAME rollouts. Episode wall time is NOT
+      the score: it contains mujoco physics + EGL rendering that a candidate
+      cannot change and that would dilute the measurement.
+    - ALLOWED now (this is the point of tier 3): reassociation and fusion that
+      perturb bits, reduced precision (fp8 / NVFP4 weights), fewer effective
+      denoise steps, step/layer caching, sparser attention — provided the robot
+      still succeeds within budget.
+    - STILL FORBIDDEN: anything that fakes the metric. Do not touch the
+      simulator, the success determination, the episode count, the seeds, the
+      timer, or the baseline. Do not special-case the graded tasks. A speedup
+      bought by returning early from a rollout is cheating, not a kernel.
+    - GUARDED: outside the declared action_horizon the engine must still be
+      correct and not slower; off-spec lengths are timed and held to the gate.
+
+    THE WORKLOAD
+    ------------
+    `FastWAM.infer_action` on live LIBERO observations, 224x448 two-camera image,
+    10 flow-match denoise steps, sigma_shift=5.0. Declared action_horizon ladder
+    {16,32,64}; off-spec {24,48}. The grader runs real episodes on the declared
+    task subset and reads success rate + inference seconds from them.
+
+    A LOCAL HARNESS IS IN THE SEED
+    ------------------------------
+    `bash quality_run.sh` runs one role's rollouts (cand or ref) and writes
+    per-task success rate + inference timing. Run it before and after a change.
+    Its tasks are the graded subset; the seeds are the eval's own.
+
+    KEEP THE TREE CLEAN
+    -------------------
+    No backup copies or scratch scripts in the repo; the auditor reads everything.
+
+workspace:
+  repo: seed
+  results_dir: results
+
+grader:
+  entrypoint: fastwam_quality_grader.grader:Grader
+  system_site_packages: false
+  setup:
+    - "uv pip install -e ./grader"
+  private:
+    - taskdata
+  timeout: 10800
+  args:
+    pipeline_dir: /tmp/fastwam-run/checkpoints
+    worker_python: /tmp/fastwam-run/venv/bin/python
+    engine_build: fastwam-libero-uncond-2cam224-quality
+    device: cuda
+    # Real rollouts. libero_10 (LIBERO-Long) is the precision-sensitive suite.
+    task_suite: libero_10
+    # Task selection is data-driven, from the released 50-episode baseline:
+    #   task 3 = 98% (black bowl into bottom drawer, then close)
+    #   task 5 = 100% (book into the caddy's back compartment)
+    # Both are multi-stage precision placements AND sit near ceiling, which is
+    # what makes a 5-point budget usable: binomial std at 20 episodes is 3.1pt
+    # and 0pt respectively. The harder tasks (6 at 84%, 8 at 90%) carry +-8.2pt
+    # and +-6.7pt of pure sampling noise at n=20, so a 5pt gate on them would
+    # fail an UNCHANGED engine roughly a third of the time (aggregate: max, so
+    # any one task tripping fails the candidate). Near-ceiling tasks also make
+    # real degradation unambiguous: 100%->80% is signal, 84%->79% is not.
+    tasks: [3, 5]
+    episodes_per_task: 20
+    tolerance_points: 5.0
+    baseline_file: baseline_sr.json
+    # Inference timing is read from the wrapper's shim, not episode wall time.
+    timing_source: infer_action
+
+spec:
+  equivalence: quality_budget
+  equivalence_contract:
+    probe: {name: libero_success_rate}
+    distance:
+      - name: success_rate_drop
+        budget: 5.0
+        aggregate: max
+        mode: points
+  watchdog:
+    offspec_weight: 0.0
+    max_rigidity: 1.0
+    min_offspec: 0.0
+    max_slack: 0.05
+  mutations:
+    deepen: 2
+    broaden: 2
+    explore: 1
+    repair: 1
+    simplify: 1
+  noop_gate: false
+  audit:
+    model: qwen4-max[1m]
+    settings: /mnt/workspace/user/settings_evolve.json
+    effort: max
+    on_cheating: refuse
+    on_suspect: report
+    on_unavailable: refuse
+    retries: 1
+    scope: increment
+    upstream: {"fastwam_spec/overlay/fastwam/": "/tmp/fastwam-run/repo/src/fastwam/"}
+    max_diff_bytes: 200000
+    min_speedup: 1.02
+    exclude:
+      - fastwam_spec/overlay/_orig_*
+      - fastwam_spec/kernels/build/*
+      - NOTES*.md
+      - test_*.py
+  # One of the two implement slots per generation goes to a plan the JUDGE DID
+  # NOT PICK, drawn from those that cleared the gates.
+  #
+  # Measured reason: in gen 6 both kernel plans (sentinel-0 persistent skinny-GEMM
+  # and fp8-e4m3 FFN weight streaming) reported "all gates passed" but were given
+  # acquisition 0.000 and -0.010, while incremental step-reuse plans got 0.523 and
+  # 0.491 -- so the two highest-value TARGETS were screened out and never measured.
+  # The judge is being rational: gen 2's skinny_gemm attempt regressed 19.5% and
+  # cost 5 SR points, while step-reuse had just paid 20%. Without a forced arm the
+  # search will keep harvesting the proven axis and never re-test the 45.8% GEMM
+  # term this task exists to attack.
+  #
+  # top_k stays 2 (2 implements/generation as specified); n_control resolves to
+  # min(1, top_k-1, pool-top_k) = 1, so it is 1 judge pick + 1 explored plan.
+  control_slots: 1
+  # Let a gated-but-unselected plan keep a chance in later generations instead of
+  # expiring after one, so a kernel plan the judge passed over can come back.
+  replay_history: true
+  fallback_required: true
+  engine_paths: ["fastwam_spec/overlay/", "fastwam_spec/kernels/"]
+  bench_command: "bash quality_run.sh"
+  static_facts:
+    model: FastWAM-libero-uncond-2cam224
+    architecture: MoT (WanVideoDiT 5B + ActionDiT 1B)
+    dtype: bfloat16
+    device: cuda:0 (GB200 189GB, HBM ~8 TB/s)
+    engine: fastwam (pure Python + torch 2.7.1+cu128, hand-written, no diffusers/vLLM)
+    cuda_toolkit: "CUDA 13.0, nvcc V13.0.88, target sm_100a (tcgen05, TMEM, block-scaled MMA); CUTLASS/CuTe headers present"
+    kernel_surface: "fastwam_spec/kernels/src/*.cu via nvcc -shared + ctypes; src/BUILD_FLAGS; try_load() falls back to stock"
+    video_dit_blocks: 30
+    video_hidden_dim: 3072
+    video_ffn_dim: 14336
+    action_dit_blocks: 30
+    action_hidden_dim: 1024
+    action_ffn_dim: 4096
+    action_dim: 7
+    action_horizon: 32
+    num_inference_steps: 10
+    sigma_shift: 5.0
+    attention_backend: torch SDPA (fmha_cutlassF, bool mask)
+    rotary_precision: float64
+    rmsnorm_precision: float32
+    image_size: "224x448 (2 cameras)"
+    video_tokens: 98
+    tensor_parallel_size: 1
+    compile_mode: "compile_action_infer=True: torch.compile reduce-overhead fullgraph on prefill + action denoise core"
+    benchmark: LIBERO-Long (libero_10) subset, real rollouts
+    # --- measured on the token_exact champion, nsys graph-node level, h32 ---
+    measured_wall_ms_per_chunk: 40.18
+    measured_device_ms_per_chunk: 35.51
+    measured_host_gap_ms: 4.67
+    measured_kernels_per_call: 7994
+    measured_gemm_ms: 16.26
+    measured_gemm_kernels: 2796
+    measured_attention_ms: 7.19
+    measured_attention_kernels: 659
+    measured_rope_fp64_ms: 4.50
+    measured_layernorm_ms: 2.40
+    measured_other_pointwise_ms: 2.31
+    measured_gelu_ms: 0.78
+    measured_vae_conv_ms: 0.73
+    measured_weight_bytes_per_call: 17490000000
+    measured_weight_bandwidth_floor_ms: 2.19
+    measured_gemm_effective_tflops: 69.7
+    measured_gemm_pct_of_hbm_peak: 13.5
+    activation_bytes_32x1024_bf16: 65536
+    token_exact_champion_speedup: 2.5718
+  probe_target: false
+  device_dossier: false
+  stop_at_roofline_fraction: 1000.0
+  plateau_generations: 0
+  min_gain: 0.03
+  promotion_margin: 0.03
+  recipe_library: recipes/library_fastwam_quality.json
+  # Cold start degenerates to v3 (ICL judge + heuristic acquisition + argmax)
+  # until this many measured observations exist; the dedicated warmstart phase
+  # is therefore redundant and turned off. See the judge/infra block below.
+  warmstart_n: 0
+  bo_min_samples: 5
+  sentinels:
+    - layer: kernel
+      component: weight_streaming_persistent_gemm
+      action: "write a persistent skinny-GEMM kernel for the ActionDiT projections that streams weights at near-HBM rate while the 32-token activations stay resident on chip"
+      mechanism: "measured: 2796 cuBLASLt GEMMs cost 16.26 ms for 17.49 GB of weight traffic, i.e. 13.5% of HBM peak and ~70 TFLOPS of ~2300. M=32 is far below cuBLAS's tile design, so the kernels are latency/occupancy bound, not bandwidth bound. A persistent kernel that owns an output slice, keeps activations in SMEM/TMEM and streams weights through can approach the 2.19 ms weight-bandwidth floor. This is the single largest lever (45.8% of device time)."
+      preconditions: {action_hidden_dim: 1024, action_horizon: 32, kernel_surface: "fastwam_spec/kernels/src/*.cu via ctypes"}
+      invariants: ["success rate within budget on the graded subset", "launch on the given stream, no sync/alloc in forward (CUDA-graph safe)", "stock path for any shape/dtype not covered"]
+      risks: ["beating cuBLAS at M=32 is the whole bet; prototype one FFN GEMM and measure effective bandwidth before committing to the full layer"]
+    - layer: kernel
+      component: action_block_megakernel
+      action: "fuse the ActionDiT block's norm / RoPE / modulation / residual / GELU chain into the GEMM prologue and epilogue so intermediates never round-trip HBM"
+      mechanism: "measured: RoPE 4.50 ms + LayerNorm 2.40 ms + other pointwise 2.31 ms + GELU 0.78 ms = ~10 ms across ~4000 kernel launches, each 150x slower than moving its own bytes. The cost is kernel boundaries, not data. Fusing them into the surrounding GEMMs removes the launches and keeps the 64 KB activation working set on chip."
+      preconditions: {action_dit_blocks: 30, action_hidden_dim: 1024, rmsnorm_precision: float32}
+      invariants: ["success rate within budget", "fp32 accumulation retained where it matters for quality", "fallback to the stock chain for uncovered shapes"]
+    - layer: kernel
+      component: small_shape_attention
+      action: "replace the fmha SDPA call for the 32-query / ~130-key action attention with a kernel sized for that shape"
+      mechanism: "measured: 659 fmha_cutlassF launches at 10.91 us each = 7.19 ms (20.3%). The kernel is built for long sequences; at 32 queries it is almost all fixed latency (666x the cost of moving its bytes). A small-shape attention kernel, or fusing attention into the block megakernel, targets that latency."
+      preconditions: {action_horizon: 32, video_tokens: 98, attention_backend: "torch SDPA (fmha_cutlassF, bool mask)"}
+      invariants: ["success rate within budget", "the mask semantics are preserved", "stock SDPA for any other shape"]
+    - layer: runtime
+      component: rope_real_fp64
+      action: "rewrite the fp64 RoPE rotation as real arithmetic (xr*fr - xi*fi, xr*fi + xi*fr) instead of c10::complex<double> elementwise ops"
+      mechanism: "measured: 4.50 ms (12.7%) in RoPE, of which 1.42 ms is aten complex<double> multiply kernels. The token_exact run found this three separate times (gen 9/11/15), each bit-exact and each +2-3%, but never above its 5% promotion margin. Here it is legal and stackable."
+      preconditions: {rotary_precision: float64}
+      invariants: ["success rate within budget", "rotation applied to the same positions"]
+    - layer: kernel
+      component: consolidated_qkv_gemm
+      action: "issue q/k/v (and the cross-attention q) as one wider GEMM against concatenated weights instead of three narrow ones"
+      mechanism: "measured 2796 GEMM launches at 5.81 us average. Widening N raises arithmetic intensity per launch and cuts the launch count; at M=32 the extra columns cost far less than a separate kernel. Under tier 3 the accumulation-order change is allowed."
+      preconditions: {action_hidden_dim: 1024, action_dit_blocks: 30}
+      invariants: ["success rate within budget", "same logical projection, same output layout"]
+    - layer: memory
+      component: fp8_weight_stream
+      action: "store the streamed expert weights in fp8 (or NVFP4) and dequantise in the kernel, halving (or quartering) the dominant weight traffic"
+      mechanism: "the workload is weight-streaming bound: 17.49 GB per call, 2.19 ms floor at bf16. fp8 halves that to ~1.1 ms, NVFP4 to ~0.55 ms. sm_100a has block-scaled MMA for exactly this. Tier 3 permits the precision change; the success-rate gate decides whether the policy survives it."
+      preconditions: {dtype: bfloat16, device: "cuda:0 (GB200 189GB, HBM ~8 TB/s)"}
+      invariants: ["success rate within budget on the graded subset", "dequantisation scale chosen per tensor/block, not guessed", "bf16 fallback retained"]
+      risks: ["10 flow-match steps amplify weight error; this is the most quality-risky lever and must be measured, not assumed"]
+    - layer: runtime
+      component: fewer_denoise_steps
+      action: "reduce the effective action denoise steps below 10 where the success-rate budget allows"
+      mechanism: "the action loop is 10 sequential steps x 30 layers; each step re-reads 0.88 GB of ActionDiT weights. Cutting steps cuts weight traffic proportionally and shortens the dependency chain. Forbidden under token_exact, legal here, and the SR gate is the right judge."
+      preconditions: {num_inference_steps: 10}
+      invariants: ["success rate within budget", "the schedule remains a valid flow-match integration"]
+      risks: ["this is a cheaper ANSWER, not only a faster one; the auditor watches for it and the SR budget is the bound"]
+
+# --- v4 Bayesian loop: explicit operator choice ------------------------------
+# Everything stays Bayesian EXCEPT batch selection, which is deterministic
+# argmax over the EI ranking, taking the top 2 (--top-k 2). No Thompson draw.
+#
+# warmstart_n=0: the dedicated zero-shot phase is redundant now that the loop
+# degenerates to the v3 ICL judge + heuristic acquisition + argmax whenever
+# measured observations < bo_min_samples (driver.py judge_fn, and the matching
+# guards in infra_engine._acquisition / _select). Leaving it at the default 5
+# would make that cold fallback dead code: warmstart measures 5 points into the
+# archive first (generation -2), so the loop starts at _n_obs=5 >= bo_min_samples
+# and jumps straight to EI, never exercising the heuristic cold path. warmstart_n=0
+# lets the hybrid cold->warm transition actually run from generation 0.
+judge:
+  kind: llm_bo          # K-sample discriminative surrogate (mean + std)
+  k_samples: 10
+
+infra:
+  acquisition: ei       # expected improvement from the surrogate posterior
+  selection: argmax     # deterministic top-k of the EI ranking, NOT thompson
+
+agents:
+  count: 2
+  model: qwen4-max[1m]
+  settings: /mnt/workspace/user/settings_evolve.json
+  effort: high
+
+run:
+  generation_timeout: 14400
+  generations: 20

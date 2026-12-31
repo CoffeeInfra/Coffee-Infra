@@ -1,0 +1,51 @@
+{
+  "gate": [
+    "gsm8k-01291",
+    "gsm8k-00486",
+    "humaneval-18",
+    "humaneval-22",
+    "humaneval-0",
+    "humaneval-11",
+    "humaneval-29",
+    "humaneval-30",
+    "swefix-reverse_str",
+    "swefix-last",
+    "swefix-sum_list",
+    "agent-stock_msft",
+    "agent-stock_tsla",
+    "agent-calc_mul",
+    "agent-calc_add",
+    "agent-weather_paris",
+    "agent-convert_usd_eur",
+    "terminal-append_date",
+    "terminal-sort_unique",
+    "terminal-grep_error",
+    "jobbench-discount_price",
+    "jobbench-extract_emails",
+    "jobbench-count_orders"
+  ],
+  "holdout": [
+    "gsm8k-01097",
+    "humaneval-27",
+    "humaneval-31",
+    "humaneval-28",
+    "humaneval-23",
+    "humaneval-14",
+    "humaneval-7",
+    "swefix-factorial",
+    "swefix-gcd",
+    "swefix-abs_val",
+    "swefix-is_even",
+    "agent-search_py",
+    "agent-weather_london_f",
+    "agent-convert_gbp_jpy"
+  ],
+  "gate_by_family": {
+    "math": 2,
+    "coding": 6,
+    "swe": 3,
+    "agent": 6,
+    "terminal": 3,
+    "jobbench": 3
+  }
+}

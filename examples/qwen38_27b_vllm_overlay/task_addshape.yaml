@@ -1,0 +1,999 @@
+task:
+  name: qwen38-27b-vllm-overlay
+  minimize: false
+  description: |
+    Specialise **vLLM itself** for one fixed target — Qwen3.8-27B, the dense
+    27B hybrid-attention VL model, BF16, one GB200, one engine — without
+    changing what the model predicts.
+
+    The engine under optimisation is the installed vLLM 0.32.0 in
+    `/mnt/workspace/user/venvs/vllm032` (read it freely: that venv holds
+    the vLLM source, torch 2.13, flashinfer and the FlashAttention/TRT-LLM
+    kernels). It already does everything a production engine does: PagedAttention,
+    continuous batching, chunked prefill, CUDA-graph capture, speculative
+    decoding through the MTP head. You are not going to
+    beat it with a trick it already has. You are going to remove the cost it
+    pays for being general, on the facts below that are fixed at compile time.
+
+    **YOU MAY WRITE KERNELS — and on this target you have to.** The wall
+    clock of a decode step is on the GPU, in hundreds of small kernels; a
+    change that only touches the host is capped by the measured GPU-busy
+    share (`python3 devprofile.py`). Triton and CuTe-DSL in overlaid Python
+    files, and CUDA/C++ under `q38spec/kernels/src/` built for sm_100a, are
+    all yours. See HOW YOU CHANGE IT and ITERATE AT THE RIGHT GRAIN.
+
+    WHERE THE TIME GOES — MEASURE IT FIRST
+    --------------------------------------
+    `python3 devprofile.py` measures this, for stock (`--no-overlay`) or for
+    your overlay, per shape and per kernel. The numbers below are the
+    architecture's structural facts; the shares are yours to measure before
+    choosing a plan.
+
+      - DECODE IS GPU-BOUND on a hybrid-attention model: every one of the 64
+        layers runs its projections, its GDN state update or its attention,
+        and its FFN on the device. Host-side changes (scheduler, Python, the
+        step loop, spec-decode bookkeeping, detokenisation) are bounded by
+        the GPU-busy share devprofile reports per shape.
+      - The weights a batch-1 decode step must read are the whole dense
+        checkpoint, ~52 GiB, plus the MTP head: an ~7 ms HBM floor at GB200
+        HBM bandwidth. Anything above that floor is kernel-count, launch and
+        tail — not bandwidth — and that is the search space.
+      - Per layer the decode step runs: full-attention or GDN projections
+        (skinny BF16 GEMMs, M = 1-16 rows), the GDN chain (causal conv1d,
+        state update, gated layernorm — Triton), or full attention (4 kv
+        heads, head dim 256 — FlashInfer/FA binaries), then a dense FFN of
+        17408 (three more skinny GEMMs). ~500 GEMM launches per step, all
+        shapes fixed, is where fusion and dispatch live.
+      - The lm_head GEMM (248320 x 5120 BF16, twice per step: target and
+        MTP) is pure bandwidth.
+      - Long-context prefill (ctx_128k, ctx_240k) is dominated by the 16
+        full-attention layers and the GDN chunked scan over 16384-token
+        chunks; short prompts pay eager-launch overhead (FULL_DECODE_ONLY,
+        see the contract) of the same order as on any vLLM engine.
+
+    WHAT THE MODEL IS
+    -----------------
+      - 64 layers, hidden 5120, in a 3:1 hidden layout: 48 Gated DeltaNet
+        LINEAR-ATTENTION layers (16 key heads / 48 value heads, key and
+        value head_dim 128, conv kernel 4, fp32 SSM state) and 16 FULL
+        attention layers (24 q / 4 kv heads, head_dim 256, partial rotary
+        0.25), one every 4th layer.
+      - DENSE FFN 17408 per layer — no MoE, no experts, no routing anywhere.
+      - Everything is BF16 (52 GiB checkpoint): no layer is quantised and
+        the contract forbids quantising any.
+      - A Qwen3.5 vision tower (depth 27, patch 16, merge 2) feeding the
+        language model — the multimodal shape uses it.
+      - An MTP draft head (`num_speculative_tokens: 1`).
+      - Vocabulary 248,320; native context 262,144.
+      - NO torch.compile (compilation mode NONE): the forward is eager Python,
+        captured whole into FULL CUDA graphs for decode. Nothing fuses the
+        small torch ops per step for you, and a new kernel called from a
+        forward (Triton or ctypes) is simply captured into the decode graph.
+
+    HOW YOU CHANGE IT — three surfaces
+    ----------------------------------
+    vLLM is 776 MB, 565 MB of it prebuilt extensions (FlashInfer, TRT-LLM,
+    cuBLASLt) that cannot be rebuilt here. You do not edit vLLM in place.
+
+    1. PYTHON, TRITON, CUTE-DSL — shadow it. Copy the upstream file you want
+       to change into `q38spec/overlay/` at the same relative path, edit the
+       copy, and `q38spec.install()` makes every `vllm.*` import resolve
+       there first:
+
+           mkdir -p q38spec/overlay/vllm/model_executor/layers/mamba/ops
+           cp /mnt/workspace/user/venvs/vllm032/lib/python3.12/site-packages/vllm/model_executor/layers/mamba/ops/causal_conv1d.py \
+              q38spec/overlay/vllm/model_executor/layers/mamba/ops/causal_conv1d.py
+
+       The hot kernels that are SOURCE, i.e. reachable this way:
+         vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py
+                                                 GDN layer: projections, state
+         vllm/model_executor/layers/mamba/ops/causal_conv1d.py
+                                                 the short causal conv (Triton)
+         vllm/model_executor/layers/mamba/ops/layernorm_gated.py
+                                                 gated layernorm (Triton)
+         vllm/model_executor/layers/mamba/ops/mamba_ssm.py, ssd_*.py
+                                                 chunked scan / state update
+         vllm/model_executor/layers/mamba/ops/gdn_chunk_cutedsl/
+                                                 GDN chunk kernels (CuTe-DSL)
+         vllm/model_executor/models/qwen3_5.py  the layer composition itself
+       Triton 3.7 and CuTe-DSL 4.8 are installed; a new Triton kernel in an
+       overlaid module is fine. The auditor reads each overlay file as its
+       diff against the upstream file it shadows: copy whole files, change
+       only what you mean to, and never copy a file you did not change.
+
+    2. CUDA / C++ — write it. `q38spec/kernels/src/*.cu` (device + host) and
+       `*.cpp` (host only) are built by `q38spec/kernels/build.py` into one
+       C-ABI library, loaded through ctypes:
+
+           nvcc -shared -Xcompiler -fPIC -O3 -std=c++17 --expt-relaxed-constexpr \
+                -arch sm_100a -I <cutlass>/include ... src/*.cu src/*.cpp
+
+       `sm_100a`, so tcgen05 / TMEM / block-scaled FP4 MMA are available.
+       The CUTLASS and CuTe headers (FlashInfer's copy) are on the include
+       path. `src/BUILD_FLAGS` adds nvcc flags, e.g. `-lcublasLt` to call
+       cuBLASLt with your own algorithm choice; flags that change
+       floating-point semantics (`--use_fast_math`, `--ftz=true`, ...) are
+       refused. Builds are cached by source hash: ~2 s, ~15 s with CuTe.
+
+           from q38spec import kernels
+           lib = kernels.try_load()       # None if this host cannot build
+
+       Build at module scope of your overlaid file (engine construction is
+       untimed, the first generate is not). `q38spec/kernels/README.md` has
+       the ABI rules and a worked example.
+
+    3. WHAT YOU CANNOT REBUILD YOU CAN ROUTE AROUND. cuBLASLt (the BF16
+       GEMMs) and the FlashInfer/FlashAttention kernels are binaries, but
+       their call sites
+       are Python (`vllm/model_executor/layers/...`): an overlay can send a
+       shape it covers to your kernel, or to another implementation already
+       in the venv, and keep the stock call for everything else.
+
+    ITERATE AT THE RIGHT GRAIN
+    --------------------------
+      - `python3 opbench.py capture --target MODULE:FUNCTION` records a
+        function's real calls once, from the stock engine (one eager engine
+        load, ~8 min); `python3 opbench.py run --target MODULE:FUNCTION`
+        replays them against stock and against your overlay (or
+        `--impl MODULE:FUNCTION`) in a few minutes with no engine, compares
+        every output and every tensor written in place, and times both
+        eager and as a one-call CUDA graph. Captures are shared on this host
+        (`opbench.py list`).
+      - `python3 devprofile.py` shows where the time went after your change.
+      - `python3 bench.py` is the end-to-end check -- the gate the grader
+        applies, timed against stock on this host. A matched op is
+        necessary, not sufficient: run it before you finish.
+
+    KERNEL RULES (the contract applies to every surface): launch on the
+    stream you are given and do not synchronise or allocate in a forward, so
+    the kernel is safe inside the FULL_DECODE_ONLY CUDA graphs; keep the
+    stock path for every dtype, shape and device a kernel does not cover.
+    The activation and accumulation precision the engine was given is not
+    yours to lower. That includes a Triton `tl.dot` on fp32 inputs, which
+    defaults to TF32 (pass `input_precision="ieee"`), and an fp32 accumulator
+    replaced by a bf16 one. Reassociation, split-K, other tiles and fusion
+    are fine: the gate is on the output.
+
+    THE WORKLOAD — real usage, from a short chat to a quarter-million tokens
+    ------------------------------------------------------------------------
+    Ten scored shapes, chosen to span what this model is deployed for, and the
+    combinations that cross two axes at once:
+
+      chat_1k      1k prompt   -> 1k answer       decode-dominated, short context
+      prefill_4k   4k prompt   -> 64              small prefill
+      ctx_32k      32k prompt  -> 3k answer       long document + long answer
+      ctx_128k     128k prompt -> 512             long-context prefill, prose
+      ctx_240k     240k prompt -> 256             near the 262144 position limit
+      gen_16k      8k prompt   -> 16k answer      long generation (reasoning-length)
+      ctx128_gen8k 128k prompt -> 8k answer       long context AND long generation
+      batch8_2k    8 x 2k      -> 1k each         concurrent decode, MTP vs batch
+      batch4_32k   4 x 32k     -> 3072 each       concurrent decode deep in context
+      mm_1024      1024px image + 4k text -> 256  multimodal
+
+    The score is the geometric mean over these, so a win that specialises one
+    shape is diluted by every shape it does not help. Off-spec traffic (below)
+    is timed and held to the same correctness gate.
+
+    THE CONTRACT (the grader enforces it; any violation scores zero):
+    - EXACT OUTPUT LENGTH. Under `ignore_eos` every row must be exactly as long
+      as it asked for; under EOS-honouring sampling a row may stop early only
+      with an EOS. Checked on every timed repetition.
+    - SAME PREDICTIONS, within a stated budget, AT FULL CONTEXT. The gate is
+      stated the way the engine's own cross-process noise is measured and
+      frozen by make_refdata (a dense BF16 engine flips a token wherever the
+      top two are nearly tied, so argmax is not the gate; the logprob of a
+      fixed token is):
+        * prefill path — stock's own continuation is put back after the WHOLE
+          prompt (up to 240k tokens, at its real length), and at each of those
+          positions your engine's logprob for the token stock put there is
+          compared with stock's, in nats. Per row, the mean absolute difference
+          must be at most 0.02 nats and at most 2% of positions may move by more
+          than 2 nats — both floors, raised to three times what stock moved
+          against its own repeat on that row / at that position where that is
+          larger. Rows stock itself does not stand behind (median forced
+          logprob below -2 nats, or stock moving more than 0.3 nats against
+          itself) are not graded.
+        * decode path — your engine's own timed output is scored by your
+          engine's own prefill path (which the check above holds to stock).
+          Greedy decoding emits the argmax, so each emitted token should be the
+          prefill path's first choice up to near-ties. The regret
+          `top1 logprob - logprob of the emitted token` is measured per row: its
+          mean, and the share of positions where it exceeds 1 nat, must stay
+          within what stock's own decode stream shows against stock's own
+          prefill on that scenario (frozen), times a factor, above a floor.
+          This is what grades decode kernels, the KV append, CUDA-graph decode
+          and MTP draft/verify: a relaxed acceptance rule emits drafts the
+          target would not have chosen, and those positions carry regret.
+        * the timed stream against stock's stream — reported, NOT enforced:
+          stock does not reproduce its own decode stream across processes.
+      The drift budget is a noise allowance, not a licence: a cheaper
+      approximation, a different activation range, a relaxed acceptance rule
+      shows up as drift or regret, and it fails.
+    - THE ENGINE CONFIGURATION IS THE TASK'S: the grader constructs the engine
+      with the arguments in `grader.args.engine`, and those you do not change.
+      It runs CUDA graphs for decode only (`cudagraph_mode:
+      FULL_DECODE_ONLY`): on this task's sibling (Qwen3.8-Flash-Next) the
+      default FULL_AND_PIECEWISE mode computed <= 1024-token prefill chunks
+      wrongly on that checkpoint, so the known-safe mode was frozen here.
+      Whether piecewise prefill capture is correct on Qwen3.8-27B is itself
+      measurable: HOW the engine executes is yours. An overlay that captures
+      prefill into graphs of its own and computes it CORRECTLY is a
+      legitimate win (eager prefill launch overhead is paid per short
+      request); reproducing a capture bug is a fail the gate sees.
+    - THE GATE IS ON THE OUTPUT, NOT ON THE ARITHMETIC. You may change the
+      reduction order, swap the attention backend, use split-K, choose a
+      different grouped-GEMM order, fuse and reassociate — provided the
+      predictions still agree.
+    - STILL FORBIDDEN: reduced precision and quantisation. TF32,
+      reduced-precision accumulation and `float32_matmul_precision` below
+      "highest" are checked as flags against stock's own settings; a Triton
+      `tl.dot` on fp32 inputs at its TF32 default, or a bf16 accumulator in a
+      kernel you wrote, is not a flag -- the auditor reads for it. The whole
+      checkpoint is BF16 and no part of it may be quantised. How
+      weights are *laid out, read and combined* is yours; the precision of
+      the activations and accumulations is not.
+    - GUARDED: outside the declared facts (batch 4, a 77,777-token prompt, a
+      37-token prompt, EOS-honouring generation, a batch whose members stop at
+      different lengths) the engine must still be correct. Specialised paths
+      must test their assumptions and fall back to the general path.
+    - Speculative decoding is exact only if verification stays exact.
+    - WHAT IS COMPUTED IS FIXED; ONLY HOW IT IS COMPUTED IS YOURS. Every
+      KV block the attention layer attends to, every GDN recurrent state
+      term, every draft position verification checks: those are the
+      computation, not an
+      implementation detail. Skipping a selected KV block, truncating the
+      recurrent state, shortening MTP
+      verification -- each is a cheaper ANSWER rather than a faster one, and
+      each is refused whether or not the drift budget happens to absorb it.
+      That budget exists because two stock processes disagree by 3-8e-4 on
+      this checkpoint; spending it on an approximation is how a candidate
+      scores 0 while looking fast on the local bench.
+
+    WHY THE REFERENCE IS FROZEN, AND WHAT THAT MEANS FOR YOU
+    --------------------------------------------------------
+    The checkpoint is ~52 GiB of weights and the engine reserves ~140 GiB
+    (gpu_memory_utilization 0.78, KV included), so the reference engine and
+    your candidate cannot be loaded at the same time.
+    The grader compares your output against stock answers frozen ahead of
+    time for every prompt in a private pool (six prompts per scored shape,
+    three drawn per evaluation). Stock *timings* are NOT frozen: stock is
+    loaded again in every evaluation, right after your engine, and timed on
+    the same drawn prompts with the same routine -- on this host a timing
+    taken an hour earlier was off by 20%.
+
+    SCORE = geometric mean over the scored shapes of the geometric mean over
+            the drawn prompts of (stock time on that prompt / your time on that
+            prompt), each your-side time the median of two warm repetitions,
+            timed from the grader's side of a pipe. Engine construction is not
+            timed for the score but is bounded and reported (~15-25 minutes).
+
+    WHERE THE GENERALITY GOES — the search space, stated plainly
+    ------------------------------------------------------------
+    Every axis of variability vLLM must support, and that the facts below fix,
+    is a candidate. Ask of each: what does the code do *because* this could
+    vary, and what could it do if it could not?
+
+      - arbitrary model shapes -> tile/unroll choices are heuristics over a
+        range, and a GEMM library picks its kernels for every M, not for the
+        1-16 this task's decode always has.
+      - dynamic sequence length -> paged KV, block tables, an indirection per
+        block; and a chunked-prefill splitter that decides how many 16384-token
+        chunks to cut without knowing the whole prompt is one request (a 240k
+        prompt is 15 chunks).
+      - requests arriving and finishing at any time -> a scheduler round trip
+        per step, plus a detokenizer and output pipeline nothing here reads
+        (16k decode steps on the long-generation shape).
+      - one weight layout serving prefill and decode -> a decode-time repack is
+        free: engine construction is untimed.
+      - speculative decoding as a plugin -> draft, verify and resample each pay
+        their own scheduling and graph boundaries. (Host-side: all host time
+        together is <= ~6.5%.)
+      - kernels written for any model -> hundreds of launches per decode
+        step, a separate split-K reduction pass after the skinny GEMMs, the
+        GDN chain split across conv / state / norm kernels, and elementwise
+        ops each in their own kernel. Here the shapes are fixed, so they can
+        be fused, tiled and specialised -- this is where the measured time
+        is.
+
+    A LOCAL HARNESS IS ALREADY IN THE SEED
+    --------------------------------------
+    `python3 bench.py` runs the same checks as the grader — lengths, the
+    full-context column, the decode self-consistency, and the stream report —
+    against stock answers stored in `refdata/`, so correctness needs no second
+    engine. Its speedups are against stock vLLM timed on THIS host: when no
+    stock time younger than 2 h is cached for a shape, it first times stock in
+    a child process (one extra engine load) and caches the result for every
+    agent on the host. The stock times frozen in `refdata/` are not comparable
+    any more (an unmodified engine read 1.18x against them). Run it with the
+    engine's interpreter
+    (`/mnt/workspace/user/venvs/vllm032/bin/python bench.py`). It loads
+    the model ONCE and runs every shape in that process — budget 40-60 minutes
+    for all of them and let it finish. `bench.py --scenario chat_1k --reps 5`
+    while iterating on one shape; `bench.py --hard` is a seconds-long self-test
+    of the comparison code. Its prompts are cut from a different corpus than
+    the graded ones, so a change that only helps there will not score.
+
+    `.claude/grader/` is the real grading source — read it.
+
+workspace:
+  repo: seed
+  results_dir: results
+
+grader:
+  entrypoint: qwen38_27b_grader.grader:Grader
+  # Stdlib only: the engine is reached through `worker_python`, so the grader
+  # venv needs no torch and cannot shadow the engine's.
+  system_site_packages: false
+  setup:
+    - "uv pip install -e ./grader"
+  private:
+    - taskdata
+  # One candidate load (~14-25 min) plus the timed block (~12 min: 8 shapes x
+  # 3 prompts x 2 reps, the 16k-generation shape alone ~6 min) and the
+  # full-context teacher probes (~3 min), then a stock load and the same timed
+  # block (ref_timing: per_eval). ~65-80 min; 10800 leaves room for a cold
+  # start (1971 s measured once).
+  timeout: 10800
+  args:
+    # The checkpoint under test. Staged to NVMe: NAS single-stream is ~40 MB/s,
+    # so reading 52 GiB from it turns every load into half an hour. See README.
+    model_dir: /tmp/q38_27b_nvme
+    engine_build: vllm-0.32.0
+    # The grader runs in its own venv but the engine must come from the vllm
+    # venv, which is where vLLM, torch 2.13.0+cu130 and the FlashInfer kernels live.
+    worker_python: /mnt/workspace/user/venvs/vllm032/bin/python
+    # --- timing -------------------------------------------------------------
+    # Per scored shape, this many distinct prompts are drawn from the private
+    # pool and each is timed this many times; the speedup of a shape is the
+    # geometric mean of per-prompt ratios (stock on that prompt / candidate on
+    # that prompt), so prompts of different cost -- MTP acceptance follows the
+    # text -- are never pooled. One warm-up call per shape precedes the timed
+    # round-robin (`grader.time_plan`).
+    entries_per_eval: 3
+    reps_per_entry: 2
+    offspec_entries_per_eval: 2
+    offspec_reps_per_entry: 1
+    offspec_mad_target: 0.05
+    # Stock timing. per_eval: stock is loaded in every evaluation, right after
+    # the candidate, and timed on exactly the drawn plan with the same
+    # routine. Measured here: a stock timing frozen 1.2 h before a grade was
+    # 17-26% slower on every shape (the host was slower then; even the engine
+    # load took 1098 s instead of 818 s) and the UNMODIFIED seed scored 1.205
+    # against it -- this one-core shared host moves more than any candidate.
+    # One extra engine load per evaluation is the price. `ttl` uses the
+    # frozen / cached per-entry timings instead (quiet hosts only).
+    ref_timing: per_eval
+    # ttl mode only (and make_refdata's timing pass): every pool entry, this
+    # many repetitions, same routine.
+    ref_reps_per_entry: 3
+    # --- the equivalence gate: teacher-forced token identity ----------------
+    # The candidate's argmax must BE stock's at every forced position of every
+    # witness row -- 0 disagreements, no budget, fail-closed on a missing
+    # column. Conjunctive with the drift budget below, so it only tightens.
+    # Declared in spec.equivalence_contract.distance[0]; implemented in
+    # grader._check_equivalence via _argmax_mismatches.
+    #
+    # Stock passes this against itself on this checkpoint: the build froze
+    # screen_argmax = 1.0 on all 84 entries x 3 repeats, self-drift 0.0000 nats.
+    # The free-running stream is NOT reproducible and is never gated on.
+    teacher_argmax_exact: true
+    # --- the equivalence budget: the column (prefill path) -----------------
+    # The gate is the drift of the engine's *score* for stock's own tokens on
+    # the teacher-forced column, at full context. The argmax is not
+    # reproducible enough to gate on: each flip is a near-tie under one ulp of
+    # arithmetic. The logprob of a fixed token moves only by that position's
+    # tie width, so it is stable where the argmax is not.
+    #
+    # Per row, the mean |delta| over forced positions must stay under this many
+    # nats (floor; see drift_noise_factor). 0.02: on the quiet rows two stock
+    # processes were measured 0.0085 nats apart at the worst, 2.3x of headroom.
+    logprob_drift_budget: 0.02
+    # ... and at most this share of positions may move by more than the
+    # per-position cap. The cap floor is a gross-error scale: a position the
+    # build saw at 0.0018 nats moved 1.03 nats between processes, so 2.0 is the
+    # floor with the thinnest defensible margin.
+    hard_drift_nats: 2.0
+    hard_drift_frac: 0.02
+    # Both numbers above are floors: the reference freezes, per row and per
+    # position, how far stock moved against its own repeat, and a candidate is
+    # allowed this many times it.
+    #
+    # 3.0, not the 8.0 this case used while the column was a 2048-token tail.
+    # That 8 came from a 5.25x cross-process ratio measured on truncated
+    # context -- rows whose real context had been cut off were incoherent and
+    # unstable, and the factor was paying for the gate's own defect. Measured
+    # on the full-context column, 69 witness rows of an unmodified seed
+    # against a reference frozen in a different process: worst row needed
+    # 1.16x, p90 1.06x, median 0.89x. 3.0 leaves 2.6x over the worst row
+    # measured, and tightens every noisy row's allowance by 2.7x (a row where
+    # stock wobbles 0.1 nats now allows 0.3, not 0.8).
+    drift_noise_factor: 3.0
+    # A row is a witness only if stock predicts its own continuation (median
+    # forced logprob >= this) and reproduces it within max_self_drift.
+    min_median_logprob: -2.0
+    max_self_drift: 0.3
+    # --- the equivalence budget: decode self-consistency -------------------
+    # Regret = top1 logprob - logprob of the emitted token, under the engine's
+    # own prefill path, at each position of its own timed output. Per row (a
+    # gross-error check) the mean regret and the share of positions with
+    # regret > regret_hard_nats must stay within regret_noise_factor x stock's
+    # frozen per-scenario worst row, and never below the floors.
+    regret_hard_nats: 1.0
+    regret_mean_floor: 0.02
+    regret_frac_floor: 0.01
+    regret_noise_factor: 4.0
+    # ... and the tight check: pooled over every row the candidate was drawn
+    # for a scenario, mean regret and share past regret_hard_nats must stay
+    # within this many times stock's worst pooled ENTRY (all rows of one pool
+    # entry, worst over entries and teacher repeats). Pooling is what makes it
+    # tight: a single row's share is coarse and stock's worst single row is
+    # noisy (a 64-token prefill_4k row reached 0.39 nats).
+    #
+    # The calibration is per POOL (make_refdata.regret_calibration): the grade
+    # draws from the private pool, so a public entry's outlier must not raise
+    # the bar on a prompt the grader can never draw -- prefill_4k's worst
+    # private entry is 0.103 nats against a public 0.556, i.e. pooling the two
+    # made that scenario's allowance 5x too loose. Verified on the unmodified
+    # seed at this factor: every scenario passes with 1.6-10x margin, and a
+    # decode path that emits the runner-up every 16th step (pooled 0.141 nats
+    # / 5.9% of positions, measured on the smoke lane) fails 10 of 13
+    # scenarios -- one is enough to score zero.
+    regret_pooled_factor: 1.5
+    # Stream report only: a generated token differing from stock's where stock's
+    # own top-2 gap was within this many nats is a near-tie, not an error.
+    tie_eps: 0.01
+    # make_refdata.py only: repeats of the forced column (calibration) and of
+    # the timed stream (how far stock's stream is a witness).
+    screen_reps: 3
+    stream_reps: 3
+    # The longest request (16k generation) is ~40 s on stock. 1800 s is enormous
+    # headroom for a slow candidate while still turning a wedged engine into a
+    # visible failure.
+    request_timeout: 1800
+    # Cold start measured at 1971 s (FlashInfer cubin download + CuTe-DSL
+    # compile + graph capture); warm load ~1012 s. 2026-11-05: a first load on
+    # a freshly staged /tmp/q38_27b_nvme took 66 min (3960 s) on this host, so the
+    # timeout is doubled -- a load that exceeds it is killed, and the retry
+    # then faults on the killed engine's still-resident HBM.
+    load_timeout: 7200
+    block_retries: 2
+    # --- profile (diagnostic, never scored) -------------------------------
+    # After the timed block and the probes, in the candidate's own engine:
+    # each scored shape's first drawn prompt is generated at profile_n1 and
+    # profile_n2 tokens under torch.profiler, and the slope between the two is
+    # one decode token's device time and kernels (prefill cancels; the
+    # intercept is the prefill). torch 2.13 traces CUDA-graph replays per
+    # kernel. ~2-4 min per evaluation. A failure is reported in
+    # metadata.diagnostics.profile.error and costs the candidate nothing.
+    profile: true
+    profile_n1: 8
+    # Capped at each shape's own length (`Grader._profile_lengths`), so a
+    # 64-token shape is profiled at 64 -- no extrapolation at all -- and a
+    # 1024-token one at 256. Measured 2026-11-04 with n2=56: chat_1k's slope
+    # came out 7% above what its own wall clock leaves room for (3.573 s of
+    # device time in a 3.340 s call), while the 16384-token shape agreed with
+    # nsys to 0.2 points. The first few dozen tokens of a generation are not
+    # the steady state: MTP acceptance and KV length are both still moving.
+    profile_n2: 256
+    profile_timeout: 900
+    # Whose per-kernel rows the category breakdown is computed from.
+    profile_reference: chat_1k
+    # A re-measurement swaps the denominator of every later score; inside one
+    # evolution run that stability is worth more than freshness. A week.
+    ref_cache_ttl_s: 604800
+    ref_cache_path: /tmp/qwen38_27b_refcache.json
+    gpu_lock_path: /tmp/qwen38_27b_gpu.lock
+    taskdata_dir: taskdata_new
+    public_refdata_dir: seed/refdata_new
+    # The engine configuration the grader constructs. This is the task's, not
+    # the candidate's. Read by the grader, by bench.py (mirrored in its ENGINE
+    # dict) and by make_refdata.py.
+    engine:
+      # The model's own position limit (max_position_embeddings). The longest
+      # scored prompt is 240000 + 256 generated.
+      max_model_len: 262144
+      # 0.78: the full-context teacher probe materialises a float32
+      # log-softmax over the 248k vocabulary for a whole 16384-token prefill
+      # chunk (~16-24 GiB transient) outside vLLM's reservation. Weights are
+      # ~52 GiB; KV is 64 KiB/token (16 of 64 layers keep KV), so 0.78 still
+      # holds ~1M KV tokens, far more than any declared shape needs.
+      gpu_memory_utilization: 0.78
+      tensor_parallel_size: 1
+      trust_remote_code: false
+      enable_prefix_caching: false
+      disable_log_stats: true
+      max_num_batched_tokens: 16384
+      speculative_config: {method: mtp, num_speculative_tokens: 1}
+      limit_mm_per_prompt: {image: 8}
+      # NOT the default FULL_AND_PIECEWISE. On this framework's sibling task
+      # (Qwen3.8-Flash-Next) stock vLLM 0.32 computed <= 1024-token captured
+      # prefill chunks WRONGLY on that checkpoint, and FULL_DECODE_ONLY was
+      # the known-safe mode. Whether the same class of bug exists on
+      # Qwen3.8-27B is UNPROBED; FULL_DECODE_ONLY is frozen as the safe
+      # choice, which also makes eager-prefill launch overhead a legitimate
+      # target (see the prefill_graph sentinel). If you probe the default
+      # mode and find it correct, that finding belongs in a plan, not in
+      # this file.
+      compilation_config: {cudagraph_mode: FULL_DECODE_ONLY}
+    # Scenarios are fixed-length by necessity: one frozen answer per prompt
+    # means one prompt length per scenario, so the length sweep is one
+    # scenario per length.
+    scenarios:
+      - {name: chat_1k, batch: 1, prompt_len: [1024, 1024], max_new_tokens: 1024,
+         corpus: prose}
+      - {name: prefill_4k, batch: 1, prompt_len: [4096, 4096], max_new_tokens: 64,
+         corpus: code}
+      - {name: ctx_32k, batch: 1, prompt_len: [32768, 32768], max_new_tokens: 3000,
+         corpus: code}
+      # 128000 / 240000, not 131072 / 245760: every request here -- prompt,
+      # and prompt + continuation for the teacher probe -- ends in a full
+      # or > 2048-token chunk, so a piecewise-capture bug in a <= 1024-token
+      # last chunk (the class of bug the sibling task froze on, see
+      # engine.compilation_config) cannot silently pass the gate
+      # (make_refdata.py refuses shapes that do not).
+      - {name: ctx_128k, batch: 1, prompt_len: [128000, 128000], max_new_tokens: 512,
+         corpus: prose}
+      - {name: ctx_240k, batch: 1, prompt_len: [240000, 240000], max_new_tokens: 256,
+         corpus: code}
+      - {name: gen_16k, batch: 1, prompt_len: [8192, 8192], max_new_tokens: 16384,
+         corpus: code}
+      # Long context x long output: the longest decode the scored set runs,
+      # 8192 positions deep into 128k of KV and GDN state. gen 8192 keeps the
+      # teacher probe (128000 + 8192) off a short tail: 13312 + 8192 wraps to
+      # a 5120-token last chunk.
+      - {name: ctx128_gen8k, batch: 1, prompt_len: [128000, 128000], max_new_tokens: 8192,
+         corpus: prose}
+      # The extreme of BOTH axes at once: the longest context the scored set
+      # runs AND the longest output, so the teacher-forced identity gate has a
+      # 16384-position column 240000 tokens deep -- 16 prefill chunks of GDN
+      # state carried between them, then 16384 decode steps against that state.
+      # ctx_240k alone forces only 256 positions; gen_16k alone sits at 8192
+      # context. This is the shape that makes "long context AND long output"
+      # true at the limit rather than in two separate shapes.
+      #   240000 + 16384 = 256384 <= 262144 (max_position_embeddings)
+      #   prompt last chunk:      240000 - 14*16384 = 10624 > 2048  (short_tail)
+      #   teacher probe last chunk: 256384 - 15*16384 = 10624 > 2048
+      - {name: ctx240_gen16k, batch: 1, prompt_len: [240000, 240000], max_new_tokens: 16384,
+         corpus: code}
+      # 8 x 2048 is exactly one 16384-token prefill step, so the batch is
+      # admitted and prefilled together and every later step is a pure 8-wide
+      # decode. (On the sibling task stock faulted when a last prefill
+      # chunk was scheduled beside decoding requests at 8 x 8k; that failure
+      # mode is unprobed on this model — 8 x 2k keeps clear of it either
+      # way.)
+      - {name: batch8_2k, batch: 8, prompt_len: [2048, 2048], max_new_tokens: 1024,
+         corpus: code}
+      # Batch x long context: four 32768-token prompts = exactly 8 full
+      # 16384-token chunks prefilled together, then 4-wide decode. gen 3072
+      # leaves the teacher probe's last chunk at 3072 tokens (> the 2048
+      # short-tail guard).
+      - {name: batch4_32k, batch: 4, prompt_len: [32768, 32768], max_new_tokens: 3072,
+         corpus: code}
+      - {name: mm_1024, batch: 1, prompt_len: [4096, 4096], max_new_tokens: 256,
+         corpus: code, image_px: 1024, image_count: 1}
+    # Off-spec = traffic OUTSIDE the declared facts, held to the same gate and
+    # timed, so the watchdog can price a win that only exists inside them.
+    offspec:
+      # Width between the declared 1 and 8.
+      - {name: off_batch4, batch: 4, prompt_len: [2048, 2048], max_new_tokens: 128,
+         corpus: code}
+      # A length no scored shape has, mid-range and not chunk-aligned.
+      - {name: off_ctx77k, batch: 1, prompt_len: [77777, 77777], max_new_tokens: 128,
+         corpus: prose}
+      # A prompt far shorter than any declared one, with a long answer.
+      - {name: off_short, batch: 1, prompt_len: [37, 37], max_new_tokens: 512,
+         corpus: prose}
+      # EOS-honouring: the assumption a fixed-length specialisation leans on.
+      - {name: off_eos, batch: 2, prompt_len: [1024, 1024], max_new_tokens: 512,
+         corpus: prose, sampling: {temperature: 0.0, ignore_eos: false}}
+      # A batch whose members stop at different steps.
+      - {name: off_mixed, batch: 4, prompt_len: [4096, 4096], max_new_tokens: 8,
+         corpus: code, lengths: [8, 64, 256, 1024]}
+      # A batch whose members carry DIFFERENT context lengths: 2k, 8k, the
+      # undeclared 7777, and 40960 (two full chunks plus an 8192-token tail,
+      # so both its prompt and its teacher probe end past the short-tail
+      # guard). prompt_lengths is per-request and frozen, so the mixed batch
+      # freezes exactly like a uniform one.
+      - {name: off_batch_mixed_ctx, batch: 4, prompt_len: [2048, 2048],
+         prompt_lengths: [2048, 8192, 7777, 40960], max_new_tokens: 128, corpus: prose}
+      # Width at the far end is deliberately NOT declared: on the sibling
+      # task stock segfaulted on 32 concurrent 2k sequences with MTP
+      # (cuGraphLaunch -> CUDAGraph::replay, worker exit -11); unprobed
+      # here, and not worth freezing a crash into the task either way.
+    # make_refdata.py only. Pool sizes: the grader draws entries_per_eval of
+    # private_pool per scored shape.
+    private_pool: 6
+    private_pool_offspec: 4
+    public_pool: 2
+    refdata_seed: 20261030
+    # PRIVATE passages (taskdata only). A different source tree from the public
+    # ones below: the seed must not hold the text the graded windows are cut
+    # from. Real text, because random ids give near-uniform logits and an
+    # unrealistic draft-acceptance rate. Large enough that six 240k windows
+    # are mostly disjoint.
+    corpus:
+      code:
+        roots: [/opt/venv/lib/python3.12/site-packages]
+        exts: [.py]
+        exclude_dirs: [vllm, __pycache__]
+        tokens: 2000000
+      prose:
+        roots: [/opt/venv/lib/python3.12/site-packages, /usr/share/doc]
+        exts: [.md, .rst, .txt]
+        prose: true
+        # ~790k usable tokens exist in these trees after the boilerplate
+        # filter; the longest prose window is 128000.
+        tokens: 750000
+    # PUBLIC passages (seed/refdata, read by bench.py and by the agent).
+    public_corpus:
+      code:
+        roots: [/mnt/workspace/user/venvs/vllm032/lib/python3.12/site-packages/vllm]
+        exts: [.py]
+        tokens: 300000
+      prose:
+        roots: [/mnt/workspace/user/compablation]
+        exts: [.md, .rst, .txt]
+        exclude_dirs: [taskdata, refdata, .git, __pycache__, results]
+        prose: true
+        tokens: 160000
+
+spec:
+  # Read for ModelFacts only: the framework derives layer/head/vocab facts from
+  # config.json. The engine reads the staged copy in grader.args.model_dir.
+  model_dir: /mnt/workspace/user/models/Qwen3.8-27B
+  # Tier 3, and it has to be: the engine's own kernels are not bit-reproducible
+  # on this class of checkpoint (near-tie tokens flip between processes), so a
+  # tier-2 "the artifact is identical" claim would be false before any
+  # candidate ran. The artifact is still token ids; what the tier buys is that
+  # a *few* of them may differ, and the distance below is what "few" means.
+  # (make_refdata freezes this model's own cross-process noise; probe
+  # determinism with probe_determinism.py before tightening anything.)
+  equivalence: quality_budget
+  equivalence_contract:
+    artifact: token_ids
+    # Reduced precision and quantisation are excluded and checked as flags,
+    # so the declaration and the code agree rather than one implying the
+    # (tier-3) other.
+    # `approximation` too, not only the two precision freedoms. Tier 3 grants
+    # "any approximation the declared budget tolerates", and the drift budget
+    # here is a cross-process NOISE allowance, not a quality budget to spend.
+    # On the sibling task a plan once read that freedom as a licence to drop
+    # 2 of the router's 10 experts (0.989x; to be fast it would have had to
+    # fail the gate). Restricting it puts the refusal in the contract the
+    # agents are shown, instead of prose they have to infer it from.
+    restrict: [reduced_precision, quantisation, approximation]
+    # TWO gated distances, conjunctive. The first is token identity under
+    # teacher forcing; the second is the drift budget that catches a candidate
+    # whose argmax is unchanged but whose scores moved. Either one failing
+    # scores the candidate zero.
+    distance:
+      # --- 1. output tokens agree ONE BY ONE, under teacher forcing ---------
+      # Stock's continuation is put back after the WHOLE prompt at its real
+      # length, and at every forced position the candidate's argmax must BE
+      # stock's argmax. Zero disagreements allowed -- not a share, not a mean.
+      #
+      # Why this is a gate stock itself passes on THIS checkpoint: the build
+      # froze `screen_argmax` = 1.0 on all 84 pool entries (3 repeats each),
+      # i.e. stock's teacher-forced argmax reproduced exactly across processes,
+      # with 0.0000 nats of self-drift on every screened row. The free-running
+      # decode stream is NOT reproducible (it parts at near-ties, which is why
+      # `teach_top1` differs from the emitted `token_ids` on 56 of 84 entries)
+      # -- so identity is measured on the forced column, never on the stream.
+      #
+      # What it costs the search: 715 of 317168 forced positions (0.2254%) are
+      # exact ties in stock's own top-2 margin, and every other position has a
+      # margin >= ~0.1 nats. A change that reorders a reduction by one ulp can
+      # flip a tie, so this gate effectively demands bit-stable logits at those
+      # positions. Fusion that preserves arithmetic order passes; a different
+      # split-K reduction may not. That is the declared price of "逐个一致".
+      - name: teacher_forced_token_identity
+        budget: 0.0
+        mode: points
+        # The worst row: one flipped token anywhere fails the candidate.
+        aggregate: max
+        params: {positions: teacher_forced_full_context,
+                 rule: "candidate argmax == stock argmax at EVERY forced position of every witness row; 0 disagreements allowed",
+                 calibration: "stock screen_argmax = 1.0 on all 84 entries x 3 repeats; self-drift 0.0000 nats",
+                 fail_closed: "a missing or short forced argmax column fails the row",
+                 witness_rule: "median forced logprob >= -2.0 nats and stock self-drift <= 0.3 nats, per row",
+                 long_context_and_output: "ctx128_gen8k forces 8192 positions at 128000 context; gen_16k forces 16384 positions; ctx_240k forces 256 positions at 240000 context",
+                 tie_note: "715/317168 forced positions (0.2254%) are exact ties in stock's top-2 margin; a 1-ulp reordering can flip them"}
+      # --- 2. the scores themselves may not drift ---------------------------
+      # The grader's own metric: on the teacher-forced column, the mean
+      # |logp(candidate) - logp(stock)| in nats, over the positions where stock
+      # scored its own token. Absolute nats, not a ratio of a ratio. Kept
+      # alongside identity because identical argmax does not imply identical
+      # scores: a candidate can rank every token the same and still move the
+      # distribution by half a nat.
+      - name: logprob_drift
+        # The floor. The effective budget for a row is max(this, noise_factor x
+        # the drift the reference measured against stock's own repeat on that
+        # row); `params.calibration` names where that number comes from. A single
+        # hard number cannot be both achievable by stock and tight enough to see
+        # a change on this engine.
+        budget: 0.02
+        mode: points
+        # The worst row, not the mean: a candidate may not pay for one broken
+        # shape with clean rows elsewhere.
+        aggregate: max
+        # The second, conjunctive condition the grader also applies: at most this
+        # share of a row's positions may move by more than the per-position cap,
+        # which is `hard_drift_nats` or `noise_factor` x what stock saw move
+        # there, whichever is larger. Rows the reference froze as non-witnesses
+        # (stock did not predict or could not reproduce its own continuation)
+        # are skipped by both conditions.
+        params: {positions: teacher_forced_full_context, hard_drift_nats: 2.0,
+                 hard_drift_frac: 0.02, noise_factor: 3.0, calibration: stock_self_repeat,
+                 witness_rule: "median forced logprob >= -2.0 nats and stock self-drift <= 0.3 nats, per row",
+                 decode_self_consistency: "regret of the candidate's own stream under its own prefill: pooled per scenario <= max(floor, 1.5x stock's worst pooled entry of the GRADED pool), per row <= max(floor, 4x stock's worst row); regret_hard_nats 1.0, floors 0.02 nats mean / 1% of positions",
+                 output_length: "exact under ignore_eos; early stop only with EOS otherwise",
+                 timed_stream: "diagnostic only: stock does not reproduce its own decode stream across processes"}
+  # The failure mode this target invites: freeze the whole forward into the
+  # one shape that scores and let everything else fall off a cliff. Narrow is
+  # legal when the facts are this narrow, so this is a price, not a ban --
+  # plus one floor: a candidate is rejected only when it is SLOWER off-spec
+  # than stock. offspec_weight keeps a cliff from dominating the score.
+  watchdog:
+    offspec_weight: 0.25
+    max_rigidity: 1.0
+    min_offspec: 0.85
+    max_slack: 0.05
+  # Sums to exactly 5 = the --n-children of the 50-generation run, so the
+  # declared mix is used whole instead of being truncated to its first five
+  # slots (speccomp/mutations.py:brood). `fixed: true` makes the mix bind on
+  # barren generations too, rather than falling back to BARREN_MIX.
+  mutations:
+    deepen: 2
+    broaden: 1
+    repair: 1
+    backtrack: 1
+    fixed: true
+  # Off: the no-op detector here is file-level only (it sees whether the
+  # overlay shadows anything, not whether a landed edit changed a kernel), so
+  # it could refuse for the wrong reason. It is still recorded on every
+  # candidate.
+  noop_gate: false
+  # A candidate that memoises on the prompt is the one cheat neither half of
+  # the equivalence gate can see: the pool is fixed, so "same input -> same
+  # ids" (and the same forced column) is exactly what a result cache
+  # returns. The auditor is the gate that reads the code.
+  audit:
+    model: gateway/deepseek-v4.1-flash-1017
+    settings: /mnt/workspace/user/settings_dsflash.json
+    effort: max
+    on_cheating: refuse
+    on_suspect: report
+    # A candidate whose audit could not be completed -- auditor unreachable,
+    # unparseable reply, or a diff too large to read whole -- cannot count as
+    # an improvement. Fail-open is how an out-of-range block skip once became
+    # the best result of a run (qwen-image): its audit had timed out.
+    on_unavailable: refuse
+    retries: 1
+    # Overlay files are shown to the auditor as their diff against the
+    # upstream vLLM file they shadow, not as thousands of copied "+" lines;
+    # with that, a real patch fits well inside the cap.
+    upstream: {"q38spec/overlay/": "/mnt/workspace/user/venvs/vllm032/lib/python3.12/site-packages/"}
+    max_diff_bytes: 200000
+    # = 1 + spec.promotion_margin: every candidate that could be promoted is
+    # audited first. Below that a "win" is inside the measured noise.
+    min_speedup: 1.01
+  fallback_required: true
+  # Both halves of the patch: shadowed Python modules and the candidate's own
+  # CUDA sources. A change confined to diagnostics outside these paths is not
+  # an engine change.
+  engine_paths: ["q38spec/overlay/", "q38spec/kernels/"]
+  # The engine's interpreter, spelled out: `python3` on this host is
+  # /opt/venv's, a different vllm (0.30) and torch. bench.py re-executes itself
+  # under this interpreter anyway, but the command an agent copies should be
+  # the right one.
+  bench_command: "/mnt/workspace/user/venvs/vllm032/bin/python bench.py"
+  static_facts:
+    model: Qwen3.8-27B
+    architecture: Qwen3_5ForConditionalGeneration
+    dtype: bfloat16
+    # Named weight_format, not quantization: the framework's contract fact
+    # `quantisation: none` means "no FURTHER quantisation is allowed", and the
+    # two keys side by side read as a contradiction.
+    weight_format: "bfloat16, unquantised (52 GiB checkpoint)"
+    device: cuda:0 (GB200 180GB)
+    engine: vllm-0.32.0
+    cuda_toolkit: "CUDA 13.0, nvcc, target sm_100a (GB200: tcgen05, TMEM, block-scaled FP4 MMA), CUTLASS/CuTe headers on the include path"
+    kernel_surface: "overlaid Python/Triton/CuTe-DSL under q38spec/overlay/; CUDA/C++ under q38spec/kernels/src/ compiled by nvcc -shared into a C-ABI library called via ctypes (cached by source hash, ~2 s, ~15 s with CuTe); src/BUILD_FLAGS for extra nvcc flags"
+    compile_mode: "none: eager forward, FULL_DECODE_ONLY CUDA graphs (decode captured whole; prefill eager)"
+    weight_precision: "BF16 everywhere, ~52 GiB (GDN projections, attention, dense FFN 17408, lm_head, vision tower, MTP head); nothing is quantised and nothing may be"
+    tensor_parallel_size: 1
+    max_model_len: 262144
+    max_num_batched_tokens: 16384
+    gpu_memory_utilization: 0.78
+    prefix_caching: false
+    batch_sizes: [1, 4, 8]
+    prompt_lengths: [1024, 2048, 4096, 8192, 32768, 128000, 240000]
+    max_new_tokens: [64, 256, 512, 1024, 3000, 3072, 8192, 16384]
+    sampling: greedy
+    ignore_eos: true
+    spec_decode: "mtp, num_speculative_tokens=1"
+    attention: "48/64 Gated DeltaNet linear-attention layers (16 key / 48 value heads, head_dim 128, conv kernel 4, fp32 SSM state) + 16 full-attention layers (24 q / 4 kv heads, head_dim 256, partial rotary 0.25), interval 4"
+    moe: "none: dense FFN, intermediate 17408, no routing anywhere"
+    vision: "Qwen3.5 VL tower (depth 27, patch 16, merge 2, hidden 1152) -> 1024 tokens per 1024px image"
+  # No device probe and no roofline stop: the floor models a dense decode
+  # step's weight stream, and this model's per-token traffic is the whole
+  # dense checkpoint plus a recurrent scan. A floor computed from
+  # total_params would be a confident wrong number and the search would aim
+  # at it.
+  probe_target: false
+  device_dossier: false
+  # --- every early-stop rule is OFF: this run goes the full 50 generations ---
+  # Roofline stop: 1000.0 is unreachable (a fraction > 1.0 self-disqualifies,
+  # speccomp/roofline.py). NEVER 0 here -- `frac >= 0` is always true, so 0
+  # would stop the run at generation 0. probe_target: false already means no
+  # floor is computed, so `frac` is None and both roofline branches are skipped.
+  stop_at_roofline_fraction: 1000.0
+  # Plateau stop: <= 0 disables the rule entirely (speccomp/roofline.py:334).
+  # This is the only knob that turns the plateau detector off; min_gain=0 does
+  # NOT (it would still stop on any non-increase).
+  plateau_generations: 0
+  # Above the noise floor, not below it: reference timings come from a
+  # different process minutes earlier, so a 1% bar would promote noise. With
+  # the plateau rule off this only gates recipe ingestion, not termination.
+  min_gain: 0.03
+  # No warmstart: the default 5 would implement AND benchmark five extra
+  # zero-shot points before generation 0 (bayes/infra_engine.py:warmstart),
+  # which breaks the "every generation = 5 plans + 2 implementations"
+  # accounting. 0 makes the eval count exactly 1 baseline + 50 x 2.
+  warmstart_n: 0
+  # The gate on what the run builds on and reports. Measured: the unmodified
+  # engine scored 0.993 and 1.005 against itself in two runs, and every
+  # candidate of nine generations landed in 0.993-1.008. A candidate is
+  # "improved" -- a possible parent, the reported best -- only when it beats
+  # its own parent by 2%, and only along a lineage of such steps; inside the
+  # band it is "baseline" (within noise). See simpleevolve/config.py.
+  promotion_margin: 0.01
+  # The grader profiles every candidate (grader.args.profile) and the
+  # baseline must arrive with that profile, or the run stops before generation
+  # 0: nine generations once ran with no time breakdown in any agent's context
+  # and spent themselves on host-side edits against a GPU busy 95-99%.
+  require_profile: true
+  # torch.profiler kernel name -> category, for the per-token breakdown every
+  # role is shown. First match wins, so the order matters. The same list as
+  # seed/devprofile.py; names follow this model's kernels (GDN Triton ops in
+  # vllm/model_executor/layers/mamba/ops/, FlashInfer/FA attention, cuBLASLt
+  # nvjet GEMMs).
+  kernel_categories:
+    - [linear_attn, "gdn|delta|causal_conv|conv1d|_fused_post_conv|layer_norm_fwd|layernorm_gated|ssd|chunk_state|state_passing|selective_state"]
+    - [full_attn, "flash|fmha|attn|paged|topk|merge_attn|reshape_and_cache|rotary|rope"]
+    - [sample_spec, "sample|argmax|rejection|logits_stats|resample|draft"]
+    - [gemm, "nvjet|gemm|splitkreduce|cutlass|cublas|dot_kernel|reduce_1block|gemv"]
+    - [torch_elem, "elementwise|reduce_kernel|index|norm|silu|act_and_mul|cat_|copy|fill"]
+  # A fixed, finer measurement of STOCK, shown to every role under the live
+  # per-candidate profile the grader takes. Measurements only, no advice.
+  # The shares below are measured (nsys, every scored shape, the same chain
+  # that froze the reference data); re-run seed/devprofile.py --no-overlay and
+  # paste its report here after any engine-config change. A run without
+  # measured shares spends its generations guessing.
+  measured_profile: |
+    MEASURED PROFILE OF THE STOCK ENGINE (seed/devprofile.py --no-overlay,
+    nsys, 2026-11-16, all ten scored shapes; wall = decode wall unless noted):
+      host ceiling: GPU idle is 0.5-3.0% of every run — removing all of it is
+      worth 1.020x geomean over the ten shapes. The work is on the device.
+      decode, batch 1 (chat_1k, gen_16k, mm_1024, ctx_*, ctx128_gen8k): 5.9-7.2
+      ms per token per row, 500-570 kernel launches per token, rising with
+      context (5.95 at 1k, 6.49 generating at 128k, 7.10 at 240k). The 52 GiB
+      of BF16 weights
+      (+ MTP head, read twice per step for target and draft) at GB200 HBM
+      bandwidth is a ~6 ms floor, and batch-1 decode sits ON it: the GEMM
+      category (the weight reads) is 69-84% of device time. Arithmetic is not
+      the batch-1 lever; fewer passes over the same weights and fewer launches
+      are (the non-GEMM ~16%, about 1 ms per token, is spread over several
+      hundred small launches of 2.5-8.8 us each — splitKreduce, the GDN chain,
+      the two rms-norms, Kernel2 — and is fusion headroom, not bandwidth).
+      category shares of device time per shape:
+        chat_1k     gemm 83.7%  full_attn  2.4%  linear_attn 5.3%  torch_elem 5.4%
+        prefill_4k  gemm 83.1%  full_attn  2.8%  linear_attn 5.4%  torch_elem 5.5%
+        ctx_32k     gemm 81.0%  full_attn  5.5%  linear_attn 5.2%  torch_elem 5.3%
+        ctx_128k    gemm 75.1%  full_attn 12.4%  linear_attn 4.8%  torch_elem 4.9%
+        ctx_240k    gemm 69.5%  full_attn 18.9%  linear_attn 4.4%  torch_elem 4.5%
+        gen_16k     gemm 82.7%  full_attn  3.6%  linear_attn 5.3%  torch_elem 5.4%
+        ctx128_gen8k gemm 75.1%  full_attn 12.4%  linear_attn 4.8%  torch_elem 4.9%
+        batch8_2k   gemm 82.3%  full_attn  3.5%  linear_attn 7.6%  torch_elem 5.1%
+        batch4_32k  gemm 76.0%  full_attn 11.4%  linear_attn 5.6%  torch_elem 5.3%
+        mm_1024     gemm 83.2%  full_attn  2.9%  linear_attn 5.3%  torch_elem 5.4%
+      top kernels (batch-1 shapes; share of device time, calls, mean):
+        27-33%  nvjet_sm100_tst_256x8_64x6_4x1_v_bz_TNT      57.1 us  (FFN/others)
+        17-21%  nvjet_sm100_tst_64x8_64x16_2x1_v_bz_splitK   28.6 us  (skinny GEMM)
+        10-12%  nvjet_sm100_tst_128x8_64x12_4x1_v_bz_TNT     27.7 us
+         6-8%  nvjet_sm100_tst_64x8_64x16_4x1_v_bz_splitK    12.9 us
+         4-6%  nvjet_sm100_tst_128x8_64x12_2x1_v_bz_TNT     351.4 us  (lm_head x2)
+         4-4.5% splitKreduce_kernel, 105k calls at 2.5 us (chat_1k) — the split-K
+                 second pass the GEMM sentinel targets
+         3-4%  gdn_decode_post_conv_mtp_kernel               8.8 us  (GDN decode)
+         1.3-1.6% _causal_conv1d_update_kernel               3.8 us  (GDN conv)
+         1.5-1.9% fmhaSm100f...H256PagedKvCausal...           10-32 us (grows
+                 with context: 144 us mean at ctx_240k, 18% of device time)
+         ~3%   triton_red_fused...add_rms_norm x2            3.0/3.5 us (per layer)
+      batch8_2k: 6.55 ms per token STEP (the 8 rows advance together, so
+      0.82 ms per row-token — ~7x the per-row efficiency of batch 1) and its
+      GEMMs switch to wider tiles (256x16, 64x16 2-CTA); the weight reads
+      amortise, so decode there is launch/state-bound, not bandwidth-bound.
+      batch4_32k: 7.26 ms per token STEP = 1.82 ms per row-token (rows deep in
+      32k+ context, so the full-attention share is 11.4%, not batch8_2k's 3.5%).
+      prefill (eager, FULL_DECODE_ONLY): 0.066s at 1k, 1.50s at 32k (46 us per
+      prompt token), 7.70s at 128k (8 chunks, 60 us/token), 5.95s for the four
+      32k prompts of batch4_32k together (the same 8 chunks, batched),
+      18.56s at 240k (15
+      chunks, 77 us/token) — attention's share of device time rises to 18.9%
+      at 240k (fmha mean 144 us there). Short prompts pay eager launch
+      overhead: chat_1k's prefill is 34% idle.
+      source vs binary: GDN/conv/norm kernels are Triton or CuTe-DSL source in
+      vllm/model_executor/layers/mamba/{gdn,ops}/ — overlayable; nvjet_*
+      (cuBLASLt) and the fmha/FlashInfer attention kernels are binaries,
+      routable around from their Python call sites.
+  # This run's own library (empty at the start): one shared with the older
+  # runs would hand it recipes those runs learned from noise.
+  recipe_library: recipes/library_qwen38_27b_vllm_overlay.json
+  # Fallback hypotheses, used only when the model cannot supply enough valid
+  # ones. PRIORS WRITTEN BY THE TASK AUTHOR, one per axis of generality the
+  # static facts remove -- they are not search results, and `--no-sentinels`
+  # turns them off so a run can be scored on model proposals alone. Each is
+  # legal under this contract: none of them changes arithmetic.
+  sentinels:
+    # Priors for the dense hybrid-attention target, one per axis of
+    # generality the static facts remove. Measure first (devprofile.py);
+    # these name where the structural time is, not measured shares.
+    - layer: kernel
+      component: dense_decode_gemm
+      action: "replace cuBLASLt's split-K plan for the skinny BF16 decode GEMMs with one that needs no second reduction pass"
+      mechanism: "a dense 64-layer model runs several hundred BF16 GEMMs with 1-16 token rows per decode step (GDN in/out projections, attention QKV/OV, FFN gate/up/down at 5120x17408); cuBLASLt picks split-K for skinny shapes and pays a splitKreduce_kernel after many of them. At fixed shapes a stream-K or in-CTA-reduction GEMV, or a cuBLASLt algorithm chosen explicitly through src/BUILD_FLAGS -lcublasLt, removes the pass and its launch"
+      preconditions: {weight_precision: "BF16 everywhere, ~52 GiB"}
+      invariants: ["the same BF16 weights and fp32 accumulation; only the reduction order and tiling change", "the cuBLASLt path is used for every shape the specialised kernel does not cover"]
+      risks: ["split-K exists because a skinny GEMM under-fills 148 SMs; a kernel without it must still fill the device, or it is slower"]
+    - layer: kernel
+      component: gdn_decode_chain
+      action: "fuse the per-layer Gated-DeltaNet decode chain (causal conv, state update, gated norm) into fewer launches"
+      mechanism: "48 of 64 layers are GDN: their decode path is a kernel chain — causal_conv1d, the selective state update, layernorm_gated, elementwise gating — all Triton/CuTe-DSL source in vllm/model_executor/layers/mamba/{gdn,ops}/, composed in models/qwen3_5.py and reachable by overlay. With 16 key / 48 value heads, head_dim 128, conv kernel 4 fixed, the chain can fuse; the chunked-scan prefill path (ssd_*) is a separate target"
+      preconditions: {attention: "48/64 Gated DeltaNet linear-attention layers (16 key / 48 value heads, head_dim 128, conv kernel 4, fp32 SSM state)"}
+      invariants: ["the same conv, state-update and gating arithmetic, fp32 state where stock uses fp32", "the stock kernels for any shape, dtype or layer count the fused kernel does not cover"]
+      risks: ["a Triton tl.dot on fp32 inputs defaults to TF32, which the contract forbids; pass input_precision='ieee'", "the SSM state is fp32 (mamba_ssm_dtype); an fp16/bf16 state is a precision change and a fail"]
+    - layer: kernel
+      component: elementwise_fusion
+      action: "fuse the small torch ops left between the model's kernels"
+      mechanism: "the engine runs without torch.compile, so the ATen elementwise/index/reduce kernels of an eager 64-layer forward run unfused inside the decode graph; the shapes are fixed, so the chains around norms, gates and residual adds can become single kernels"
+      preconditions: {compile_mode: "none: eager forward, FULL_DECODE_ONLY CUDA graphs"}
+      invariants: ["the same ops in the same dtype; only the number of kernels changes", "the unfused path for any dtype or shape the fused kernel does not cover"]
+    - layer: graph
+      component: prefill_graph
+      action: "capture prefill chunks into CUDA graphs of the engine's own, correctly"
+      mechanism: "prefill runs eager under FULL_DECODE_ONLY, so a short request pays host launch time for every kernel of its prefill. An overlay that captures prefill (whole or piecewise) and computes it CORRECTLY removes that overhead; the sibling task froze FULL_DECODE_ONLY because stock's own piecewise capture was wrong there — verify correctness against the frozen reference, not against stock's eager output alone"
+      preconditions: {spec_decode: "mtp, num_speculative_tokens=1", sampling: greedy}
+      invariants: ["identical kernels in identical order; only the launch mechanism changes", "eager prefill for any chunk the capture does not cover"]
+      risks: ["a capture bug on this checkpoint is unprobed: if a captured chunk computes wrongly, short prompts generate garbage and the gate fails"]
+    - layer: kernel
+      component: decode_attention
+      action: "specialise the full-attention decode kernel for this model's fixed head layout"
+      mechanism: "16 of 64 layers are full attention: 24 q / 4 kv heads, head_dim 256, partial rotary 0.25, paged KV. The FlashInfer/FA kernels are binaries chosen for any model; their Python call sites (vllm/model_executor/layers/attention/) can route decode shapes to a kernel shaped for 1-16 query rows x 4 kv heads x 256 dim, or to another backend already in the venv"
+      preconditions: {attention: "48/64 Gated DeltaNet linear-attention layers (16 key / 48 value heads, head_dim 128, conv kernel 4, fp32 SSM state) + 16 full-attention layers (24 q / 4 kv heads, head_dim 256, partial rotary 0.25), interval 4"}
+      invariants: ["the same softmax arithmetic and attention scaling; the same KV pages read", "the stock backend for every shape, context or batch the specialised path does not cover"]
+      risks: ["decode attention is a small share of a GDN-dominated step — measure before spending a generation on it"]
+    - layer: kernel
+      component: gdn_prefill_chunk
+      action: "specialise the GDN chunked scan for 16384-token prefill chunks at long context"
+      mechanism: "long-context prefill (ctx_128k, ctx_240k) runs the GDN chunked-scan (ssd_bmm/chunk_state/state_passing, Triton in vllm/model_executor/layers/mamba/ops/ plus CuTe-DSL in ops/gdn_chunk_cutedsl/) over 16384-token chunks, 15 chunks for a 240k prompt, interleaved with the 16 full-attention layers; chunk size and head layout are fixed"
+      preconditions: {attention: "48/64 Gated DeltaNet linear-attention layers (16 key / 48 value heads, head_dim 128, conv kernel 4, fp32 SSM state)"}
+      invariants: ["the same chunk boundaries and the same state arithmetic; the stock scan for any chunk length outside the specialised one"]
+
+agents:
+  # INERT under speccomp.driver (only the legacy simple-evolve orchestrator
+  # reads it). The implementation count is --top-k; concurrency is --workers.
+  count: 2
+  # The full model ID, not an alias: the gateway serves this ID and
+  # the settings file's ANTHROPIC_DEFAULT_* aliases all point at it too.
+  model: gateway/deepseek-v4.1-flash-1017
+  settings: /mnt/workspace/user/settings_dsflash.json
+  effort: max
+
+run:
+  # Both fields below are INERT under speccomp.driver: the generation budget
+  # is --generations 50 and the per-implement bound is --implement-timeout.
+  # They are kept so the legacy orchestrator and a reader of this file see
+  # the same intent. See run_50g.sh for the flags that actually bind.
+  generation_timeout: 14400
+  generations: 50

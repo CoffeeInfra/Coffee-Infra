@@ -1,0 +1,19 @@
+{
+  "role": "ref",
+  "sr": {
+    "5": {
+      "succ": 17.0,
+      "total": 20.0,
+      "sr": 0.85
+    },
+    "8": {
+      "succ": 18.0,
+      "total": 20.0,
+      "sr": 0.9
+    }
+  },
+  "infer_s": 0.0,
+  "chunks": 0,
+  "infer_s_per_ep": 0.0,
+  "total_eps": 40.0
+}

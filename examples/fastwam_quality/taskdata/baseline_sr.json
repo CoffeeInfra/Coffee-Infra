@@ -1,0 +1,18 @@
+{
+  "3": {
+    "sr": 1.0,
+    "successes": 20,
+    "episodes": 20,
+    "infer_s": 54.028966626152396,
+    "n_calls": 452,
+    "episode_wall_s": 622.776980638504
+  },
+  "5": {
+    "sr": 1.0,
+    "successes": 20,
+    "episodes": 20,
+    "infer_s": 44.96188798546791,
+    "n_calls": 338,
+    "episode_wall_s": 247.20415377616882
+  }
+}

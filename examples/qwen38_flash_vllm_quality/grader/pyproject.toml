@@ -1,0 +1,17 @@
+[project]
+name = "qwen38-quality-grader"
+version = "0.1.0"
+description = "Accuracy-gated speedup grader for a vLLM specialised to Qwen3.8-Flash-Next NVFP4 (tier-3 quality budget)."
+requires-python = ">=3.11"
+# Stdlib only, on purpose: the engine runs in its own venv (`worker_python`)
+# and the heavy verifiers (math_verify, LiveCodeBench, pytest) run in a separate
+# tools interpreter (`verify_python`), so the grader venv needs no third-party
+# package at all.
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/qwen38_quality_grader"]

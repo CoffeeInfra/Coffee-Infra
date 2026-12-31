@@ -1,0 +1,32 @@
+# macOS metadata
+.DS_Store
+
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Environments
+.venv/
+venv/
+*.egg-info/
+
+# Search trace: the recipe library and the per-device dossier are both
+# accumulated by running the compiler, not inputs to it. `RecipeLibrary`
+# treats a missing file as an empty library and `load_dossier` re-researches
+# an uncached device, so a fresh clone starts with no inherited findings.
+recipes/library*.json
+recipes/dossier-*.json
+
+# Run artifacts dropped at the repository root (A/B logs, driver output).
+# Anchored with a leading slash on purpose: `examples/*/refdata_build/*.log`
+# are captured stderr that belongs to a task's reference data, and a bare
+# `*.log` would quietly leave 11 of them out of the tree.
+/*.log
+
+# A driver started from inside the tree writes its run here (examples/<task>/
+# results/). Runs belong in speccomp_runs/, not in the compiler's own tree;
+# ignored so an accidental in-tree run cannot be committed as source.
+examples/*/results/

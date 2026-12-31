@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.npy
+.home/
+NOTES*.md
+test_*.py
+lingbot_spec/overlay/_orig_*
+lingbot_spec/kernels/build/
+train_out/

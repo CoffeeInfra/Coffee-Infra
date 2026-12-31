@@ -1,0 +1,196 @@
+task:
+  name: lingbot-va-quality
+  minimize: false
+  description: |
+    Specialise the **LingBot-VA inference engine** for one fixed target — the
+    LIBERO-Long world-action model on one GB200 — under a **tier-3 success-rate
+    quality budget**: you MAY change the delivered actions (fewer denoise steps,
+    step/layer caching, reduced precision, sparser attention) as long as the
+    robot still succeeds on the precision-sensitive tasks within a stated
+    success-rate tolerance.
+
+    This is the lossy sibling of the `lingbot_va` token_exact example. Where that
+    one forbids any output change and caps out near ~8.8x (CUDA-graph + host-path
+    elimination), this one trades a bounded amount of task success for larger
+    speedups. The gate is the TRUE metric — real LIBERO-Long rollouts, not a
+    tensor-distance proxy.
+
+    The engine under optimisation is the pure-Python **`wan_va` package** (read it
+    freely): `wan_va/modules/model.py` (the DiT, KV-cache attention, fp64 RoPE,
+    fp32 modulation), `wan_va/wan_va_server.py` (the `_infer` video+action denoise
+    loop, scheduler, VAE), `wan_va/utils/scheduler.py`. The overlay shadows
+    `wan_va.*` from `lingbot_spec/overlay/wan_va/...`; a CUDA/C++ kernel surface
+    lives in `lingbot_spec/kernels/` (nvcc sm_100a + ctypes). See the token_exact
+    example's README for the overlay mechanics (identical here).
+
+    THE CONTRACT (the grader enforces it; any violation scores zero)
+    ---------------------------------------------------------------
+    - **SUCCESS-RATE BUDGET (tier 3).** The grader runs real LIBERO-Long episodes
+      on a precision-task subset {5, 8} (the tasks most sensitive to
+      approximation: stove/moka-pot, book-into-caddy, mug+pudding, dual-moka-pot).
+      For EVERY task the candidate success rate must stay >= the frozen stock
+      baseline SR minus `tolerance_points` (default 3 percentage points). A drop
+      beyond tolerance on ANY task fails the candidate.
+    - THE SCORE IS THE INFERENCE SPEEDUP (stock inference-seconds-per-episode /
+      candidate's), measured from the same rollouts via a timing shim on the
+      model server. Engine construction and simulator time are not the score.
+    - IN SCOPE: anything that preserves the SR budget — fewer effective denoise
+      steps, adaptive step/block caching (TeaCache-style), FP8/NVFP4 GEMM and
+      attention, block-sparse attention, a cheaper ODE solver, plus all lossless
+      moves (fusion, graph capture, hoisting, dispatch). The auditor refuses
+      removal the gate cannot see (result caching across requests, moving work
+      out of the timed region, fast paths keyed on a value that happens to show
+      up).
+    - GUARDED: the subset is the precision canary; a candidate that only helps
+      easy tasks while silently breaking precision tasks fails the gate.
+
+    WHY THE SUBSET IS THE PRECISION TASKS
+    -------------------------------------
+    INT4 probing showed easy tasks tolerate large perturbation while precision
+    tasks (2/5/6/8) lose up to 8 SR points. Gating on these is the sensitive,
+    meaningful constraint. The full-500 baseline is the reference; the subset
+    keeps each grade tractable.
+
+    A NOTE ON COST
+    --------------
+    Each grade runs real episodes for BOTH candidate and stock (~tens of minutes
+    per role). This is the price of the true metric; raise episodes_per_task for
+    statistical power at the cost of grade time.
+
+workspace:
+  repo: seed
+  results_dir: results
+
+grader:
+  entrypoint: lingbot_quality_grader.grader:Grader
+  system_site_packages: false
+  setup:
+    - "uv pip install -e ./grader"
+  private:
+    - taskdata
+  timeout: 10800
+  args:
+    tasks: [5, 8]
+    episodes_per_task: 20
+    tolerance_points: 5.0
+    port_base: 29556
+    # The harness (env.sh) fixes the engine venv / repo / client venv / EGL paths;
+    # see ENV.md. The grader orchestrates quality_run.sh which uses them.
+
+spec:
+  equivalence: quality_budget
+  equivalence_contract:
+    probe: {name: libero_success_rate}
+    distance:
+      - name: success_rate_drop
+        budget: 5.0
+        aggregate: max
+        mode: points
+  watchdog:
+    offspec_weight: 0.0
+    max_rigidity: 1.0
+    min_offspec: 0.0
+    max_slack: 0.05
+  mutations:
+    deepen: 2
+    broaden: 2
+    explore: 1
+    repair: 1
+    simplify: 1
+  noop_gate: false
+  audit:
+    model: claude-opus-5[1m]
+    settings: ""
+    effort: max
+    on_cheating: refuse
+    on_suspect: report
+    on_unavailable: refuse
+    retries: 1
+    scope: increment
+    upstream: {"lingbot_spec/overlay/wan_va/": "/mnt/workspace/user/lingbot-va/wan_va/"}
+    max_diff_bytes: 200000
+    min_speedup: 1.02
+    exclude:
+      - lingbot_spec/overlay/_orig_*
+      - lingbot_spec/kernels/build/*
+      - NOTES*.md
+      - test_*.py
+  fallback_required: true
+  engine_paths: ["lingbot_spec/overlay/", "lingbot_spec/kernels/"]
+  bench_command: "bash quality_run.sh"
+  static_facts:
+    model: LingBot-VA-posttrain-libero-long
+    architecture: WanTransformer3DModel
+    dtype: bfloat16
+    device: cuda:0 (GB200 189GB)
+    engine: wan_va (pure Python + torch 2.9.1+cu130)
+    dit_blocks: 30
+    attention_heads: 24
+    attention_head_dim: 128
+    hidden_dim: 3072
+    ffn_dim: 14336
+    attention_backend: torch SDPA
+    rotary_precision: float64
+    modulation_precision: float32
+    video_denoise_steps: 20
+    action_denoise_steps: 50
+    frame_chunk_size: 4
+    action_per_frame: 4
+    action_dim: 30
+    used_action_channels: 7
+    resolution: "128x128"
+    cameras: 2
+    tensor_parallel_size: 1
+    benchmark: LIBERO-Long precision subset {5,8}
+    compile_mode: "none: eager forward, single-rank FSDP wrapper"
+  probe_target: false
+  device_dossier: false
+  stop_at_roofline_fraction: 1000.0
+  plateau_generations: 8
+  min_gain: 0.03
+  promotion_margin: 0.02
+  recipe_library: recipes/library_lingbot_quality.json
+  sentinels:
+    - layer: compute
+      component: denoise_step_cache
+      action: "reuse the DiT feature map from a previous denoise step when the timestep embedding has changed little (TeaCache-style), skipping the forward on those steps"
+      mechanism: "adjacent denoise steps produce near-identical features; caching and reusing the whole-stack residual skips the compute that dominates wall, while the SR gate decides if the approximation is acceptable"
+      preconditions: {video_denoise_steps: 20, action_denoise_steps: 50, dit_blocks: 30}
+      invariants: ["recompute when the step-to-step change exceeds a threshold", "SR gate is the judge, not local timing"]
+      risks: ["too-aggressive threshold drops precision-task SR; tune against the gate"]
+    - layer: compute
+      component: fewer_denoise_steps
+      action: "reduce the effective video/action denoise step count (or use a cheaper ODE solver) within the SR budget"
+      mechanism: "the flow-match trajectory can be integrated with fewer steps; the SR gate bounds the acceptable quality loss"
+      preconditions: {video_denoise_steps: 20, action_denoise_steps: 50}
+      invariants: ["SR on precision tasks stays within tolerance"]
+      risks: ["too few steps diverges the trajectory and fails precision tasks"]
+    - layer: compute
+      component: reduced_precision_gemm
+      action: "FP8/NVFP4 GEMM and attention on the DiT (Blackwell native MMA), keeping fp64 RoPE / fp32 modulation where needed"
+      mechanism: "Blackwell tcgen05 block-scaled MMA accelerates the dense GEMMs; the SR gate bounds the precision loss"
+      preconditions: {device: "cuda:0 (GB200 189GB)", dtype: bfloat16}
+      invariants: ["SR within tolerance", "stock path for shapes the quantised kernel does not cover"]
+      risks: ["INT4 probing showed precision tasks lose up to 8 SR points; FP8 is gentler"]
+    - layer: runtime
+      component: single_rank_fsdp
+      action: "skip the FSDP fully_shard wrapper at world_size==1 (lossless)"
+      mechanism: "single-rank sharding is a numerical no-op but adds per-forward all-gather/reshard overhead"
+      preconditions: {tensor_parallel_size: 1}
+      invariants: ["identical arithmetic", "FSDP path when world_size>1"]
+    - layer: runtime
+      component: host_path_hoist
+      action: "hoist loop-invariant scaffolding (mesh id, prompt embeds, scheduler sigma lookup) out of the per-step loop and remove debug save_async / tqdm host sync (lossless)"
+      mechanism: "the per-step Python/host glue is invariant for a fixed shape; removing it cuts dispatch overhead"
+      preconditions: {dit_blocks: 30}
+      invariants: ["identical device computation and order"]
+
+agents:
+  count: 2
+  model: claude-opus-5[1m]
+  settings: ""
+  effort: high
+
+run:
+  generation_timeout: 14400
+  generations: 20

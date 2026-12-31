@@ -1,0 +1,13 @@
+[project]
+name = "lingbot-va-grader"
+version = "0.1.0"
+description = "Tier-2 token_exact grader for a specialised LingBot-VA video-action engine."
+requires-python = ">=3.11"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lingbot_va_grader"]

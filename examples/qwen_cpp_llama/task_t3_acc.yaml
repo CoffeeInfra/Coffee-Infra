@@ -1,0 +1,207 @@
+task:
+  name: qwen-cpp-llama-t3-acc
+  minimize: false
+  description: |
+    Specialise llama.cpp for ONE fixed target — a Qwen2.5-0.5B checkpoint, one
+    CPU, one thread — under a **tier-3 accuracy budget**: you MAY change the
+    numbers the engine computes (quantise the decode path, reassociate, fuse,
+    approximate) as long as the model still answers a frozen benchmark suite as
+    well as stock does. The gate is the TRUE metric — benchmark accuracy on hard
+    questions the stock model itself gets right — not a token or logit proxy.
+
+    This is the lossy sibling of `task_t1_cpu.yaml` (raw_tolerance). Where tier 1
+    freezes the arithmetic and caps out near the memory floor, tier 3 lets a
+    candidate spend a bounded amount of accuracy for larger speedups. The obvious
+    big win it unlocks is **quantising the F16 weights** (Q8/Q4/IQ4...): a
+    batch-1 decode step is memory-bound, so halving the weight bytes roughly
+    halves the step time — and the accuracy gate is exactly what protects quality
+    while you do it.
+
+    THE ENGINE
+    ----------
+    The llama.cpp source tree in `cpp/` (compiled to `libllama.so` at
+    construction) plus the ctypes wrapper in `engine/`. Same `LLMEngine`
+    interface as the tier-1 task: `generate(prompts, max_new_tokens, sampling)`
+    and `generate_logits(...)`. Edit `cpp/` and/or `engine/` by hand; the grader
+    rebuilds the candidate's tree at construction (untimed for the score).
+
+    THE CONTRACT (the grader enforces it; any violation scores zero)
+    ---------------------------------------------------------------
+    - **ACCURACY BUDGET (tier 3, quality_budget).** The grader replays a frozen
+      suite of benchmark questions against the candidate and compares its
+      accuracy to stock's frozen labels. The suite spans SIX families, each
+      graded by what the answer *does*, not by its tokens:
+        math      GSM8K numeric answers (real dataset), greedy CoT, last number.
+        coding    HumanEval function completion (real), graded by running tests.
+        swe       QuixBugs function-level bug fixes (real), graded by tests.
+        agent     single-turn tool-call emission (BFCL-style), structural match.
+        terminal  single-shot shell tasks (terminal-bench-style), graded by
+                  executing the command on fixtures and checking the result.
+        jobbench  white-collar deliverables (JobBench-style), objective rubric.
+      Every gated question is one stock answers CORRECTLY and reproducibly, so
+      acc_ref == 1.0 by construction and a relative budget reads as "at most this
+      fraction of stock's correct answers may be lost". The aggregate drop must
+      stay <= budget, AND no single family may drop more than per_task.
+    - THE SCORE IS THE INFERENCE SPEEDUP, measured SEPARATELY on a private
+      passage pool at the declared shapes (geomean of paired per-repetition
+      ratios). The accuracy suite is NEVER timed: a benchmark-shaped fast path
+      earns nothing, because the benchmark contributes nothing to the numerator.
+    - IN SCOPE: anything that preserves the accuracy budget — weight
+      quantisation, reduced-precision accumulation, reassociation, fusion, graph
+      reuse, hoisting, dispatch — plus all lossless moves. The auditor refuses
+      removal the gate cannot see (caching answers across requests, moving work
+      out of the timed region, a fast path keyed on a graded question's text).
+    - GUARDED: off-spec shapes must still answer in the right shape and stay
+      fast; specialised paths must fall back to the general path.
+    - REPRODUCIBLE: this CPU engine is deterministic (fixed batch membership,
+      per-sequence KV, single thread, greedy argmax). A result that is not
+      reproducible run to run is refused at any tier.
+
+    WHY THESE QUESTIONS
+    -------------------
+    A question stock gets wrong carries no signal about a candidate, so the
+    suite is screened to stock's correct-and-reproducible answers — its capability
+    frontier, where a precision change is most likely to flip the answer. That is
+    the sensitive canary, the same philosophy as lingbot_va_quality gating on
+    precision-sensitive tasks. math/coding/swe use real pinned datasets;
+    agent/terminal/jobbench use faithful single-shot adaptations because real
+    terminal-bench/SWE-bench/JobBench instances need multi-step agency or an LLM
+    judge that a 0.5B base model cannot support.
+
+    A LOCAL HARNESS IS IN THE SEED
+    ------------------------------
+    `python3 bench_acc.py` times the speed shapes and reports accuracy on a
+    PUBLIC self-check set (not the graded gate), so a candidate can measure the
+    quality/speed tradeoff locally before spending a grade. Its questions are a
+    fixed local set, NOT the graded ones.
+
+workspace:
+  repo: seed
+  results_dir: results
+
+grader:
+  entrypoint: qwen_cpp_llama_grader.grader:Grader
+  system_site_packages: true
+  setup:
+    - "uv pip install -e ./grader"
+  private:
+    - taskdata
+  # Speed block (6 reps x 2 scenarios + off-spec) plus the accuracy suite
+  # (one untimed generation pass over the gate split). Generous headroom.
+  timeout: 7200
+  args:
+    model_dir: /mnt/workspace/user/models/Qwen2.5-0.5B
+    model_cache: /tmp/speccomp_models
+    threads: 1
+    repetitions: 6
+    offspec_repetitions: 3
+    # The accuracy probe is ONE request that generates every gate item; at
+    # ~13 tok/s and a few hundred tokens each this can run tens of minutes.
+    request_timeout: 3600
+    load_timeout: 900
+    profile_tokens: 3
+    profile_tokens2: 9
+    max_model_len: 2048
+    scenarios:
+      - {name: b1_chat, batch: 1, prompt_len: [160, 288], max_new_tokens: 16,
+         sampling: {temperature: 0.0, ignore_eos: true}}
+      - {name: b4_batch, batch: 4, prompt_len: [48, 192], max_new_tokens: 6,
+         sampling: {temperature: 0.0, ignore_eos: true}}
+    offspec:
+      - {name: off_batch8, batch: 8, prompt_len: [24, 64], max_new_tokens: 3,
+         sampling: {temperature: 0.0, ignore_eos: true}}
+      - {name: off_long, batch: 1, prompt_len: [900, 1200], max_new_tokens: 3,
+         sampling: {temperature: 0.0, ignore_eos: true}}
+      - {name: off_eos, batch: 2, prompt_len: [32, 64], max_new_tokens: 12,
+         sampling: {temperature: 0.0, ignore_eos: false}}
+
+spec:
+  model_dir: /mnt/workspace/user/models/Qwen2.5-0.5B
+  equivalence: quality_budget
+  equivalence_contract:
+    artifact: token_ids
+    # On the stock-correct subset acc_ref == 1.0, so a relative budget is the
+    # fraction of stock's correct answers that may be lost. Aggregate <= 5%,
+    # and no single family <= 15% (with ~8 gate items/family that is ~1 item).
+    distance:
+      - {name: accuracy_drop, budget: 0.05, mode: relative, per_task: 0.15}
+  watchdog:
+    offspec_weight: 0.25
+    max_rigidity: 1.0
+    min_offspec: 0.85
+    max_slack: 0.05
+  mutations:
+    deepen: 7
+    broaden: 5
+    repair: 3
+    simplify: 3
+    backtrack: 2
+  noop_gate: false
+  audit:
+    model: gateway/glm-5.3
+    settings: /mnt/workspace/user/settings_glm.json
+    effort: high
+    on_cheating: refuse
+    on_suspect: report
+    min_speedup: 1.02
+  fallback_required: true
+  engine_paths: ["engine/", "cpp/"]
+  bench_command: "python3 bench_acc.py"
+  static_facts:
+    architecture: Qwen2ForCausalLM
+    dtype: float16
+    device: cpu
+    threads: 1
+    engine: llama.cpp
+    tensor_parallel_size: 1
+    sampling: greedy
+  agent_uid: 0
+  isolation_required: false
+  probe_target: false
+  device_dossier: false
+  stop_at_roofline_fraction: 1000.0
+  plateau_generations: 6
+  min_gain: 0.01
+  recipe_library: recipes/library_cpp_llama.json
+  sentinels:
+    - layer: memory
+      component: weight_quantisation
+      action: "quantise the F16 decode weights to a block-wise integer format at load time"
+      mechanism: "a batch-1 decode step streams every weight and is memory-bound near the GEMV ceiling; an 8-bit or 4-bit block-quantised weight halves or quarters the bytes streamed per step. Load-time quantisation is untimed; the accuracy gate is what licenses the precision change."
+      preconditions: {dtype: float16, device: cpu, architecture: Qwen2ForCausalLM}
+      invariants: ["the dequantised matmul stays within the accuracy budget on the frozen suite", "the general fp32 path remains for any shape the quantised path does not cover"]
+      risks: ["too-coarse a block scale flips answers on the frontier questions — the per-family gate catches a collapse on one family"]
+    - layer: graph
+      component: decode_graph
+      action: "reserve the compute graph once and reuse it across decode calls"
+      mechanism: "llama_decode re-runs graph reservation and buffer splitting on every call even when the batch shape is unchanged; under a fixed batch and context the reservations can be made once at construction (untimed)."
+      preconditions: {batch_sizes: "[1, 4]", device: cpu}
+      invariants: ["the same ops run with the same shapes", "the general path still runs for any shape outside the declared facts"]
+    - layer: memory
+      component: kv_cache
+      action: "preallocate the KV cache to the declared context ceiling instead of growing per step"
+      mechanism: "with max_model_len declared, the KV buffers can be sized once per sequence; per-step growth and reallocation disappear from the timed region."
+      preconditions: {max_model_len: 2048}
+      invariants: ["the same keys and values are read in the same order", "the growing path retained past the ceiling"]
+    - layer: runtime
+      component: batch_buffers
+      action: "keep persistent batch buffers instead of allocating and freeing them per call"
+      mechanism: "the wrapper calls llama_batch_init/free around every decode and llama_decode re-reserves ubatch buffers per call; under fixed shapes one set of buffers can be reused in place."
+      preconditions: {batch_sizes: "[1, 4]", device: cpu}
+      invariants: ["identical tokens reach the model", "the general allocation path for any other shape"]
+    - layer: runtime
+      component: dispatch
+      action: "issue fewer, larger ops on the decode path and cut per-call Python/ctypes work"
+      mechanism: "a decode step at batch 1 is memory-bound; preallocating numpy buffers and avoiding per-call python list round trips makes host-side overhead near zero."
+      preconditions: {device: cpu}
+      invariants: ["the arithmetic stays within the accuracy budget", "the unfused path remains for uncovered shapes"]
+
+agents:
+  count: 5
+  model: gateway/glm-5.3
+  effort: high
+  settings: /mnt/workspace/user/settings_glm.json
+
+run:
+  generations: 20
+  generation_timeout: 14400

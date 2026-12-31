@@ -1,0 +1,339 @@
+task:
+  name: qwen38-flash-vllm-quality
+  minimize: false
+  description: |
+    Specialise **vLLM itself** for one fixed target — Qwen3.8-Flash-Next in its
+    NVFP4 checkpoint, one GB200, one engine — under a **tier-3 accuracy quality
+    budget**. This is the lossy sibling of `qwen38_flash_vllm`: where that one
+    forbids any prediction change (a calibrated logprob-drift gate), this one
+    lets you change what the engine predicts — reduced precision, sparser
+    attention, relaxed speculative acceptance, fewer routed experts — as long as
+    the model still SOLVES a hard benchmark within a stated accuracy tolerance.
+
+    The gate is the TRUE metric, not a tensor proxy: the candidate's accuracy on
+    a private bench of hard tasks across six capability categories — math,
+    coding, agent, terminal-bench, jobbench and swe — every one of which the
+    stock engine was screened to solve. The score is still wall-clock speedup on
+    the eight-shape timing workload. This mirrors `lingbot_va_quality`, which
+    gates on real LIBERO success rate instead of bit-identical tokens.
+
+    THE ENGINE
+    ----------
+    The engine under optimisation is the installed vLLM 0.32.0 in
+    `/mnt/workspace/user/venvs/vllm032` (read it freely). The harness
+    owns the engine configuration, the workload, the prompts, the bench tasks
+    and the frozen stock baseline; none of those are in the checkout. The
+    checkpoint is staged on local NVMe at `/tmp/q38nvme`.
+
+    STARTING POINT: the seed already carries the lossless champion overlay
+    (run v1-glm-1104, grader 1.1056x over stock, logprob-gated) in
+    `q38spec/overlay/` — six shadowed vLLM modules. Evolution starts from that
+    proven ~1.10x baseline and stacks tier-3 accuracy-budgeted approximations
+    on top; the score is still speedup over STOCK, so the champion's gain is
+    the floor to beat, not the target.
+
+    You change the engine through three surfaces, exactly as in the lossless
+    case (see its README for mechanics):
+      1. PYTHON / TRITON / CUTE-DSL — shadow upstream files in `q38spec/overlay/`.
+      2. CUDA / C++ — `q38spec/kernels/src/*.cu,*.cpp`, nvcc sm_100a, ctypes.
+      3. ROUTE AROUND binaries (cuBLASLt, TRT-LLM MoE) at their Python call sites.
+    Both `q38spec/overlay/` and `q38spec/kernels/` are `spec.engine_paths`.
+
+    THE CONTRACT (the grader enforces it; any violation scores zero)
+    ---------------------------------------------------------------
+    - **ACCURACY BUDGET (tier 3).** The grader runs the private bench on
+      your engine (one chat completion per math/coding task; a multi-turn tool
+      loop for agent/terminal/jobbench/swe). Math is gated on a fresh random
+      20-of-pool subset each evaluation (stratified by source, redrawn per
+      grade, recorded in the grade metadata) so the search cannot overfit a
+      fixed canary set; every other category runs in full, and the unmodified
+      baseline is measured on the full bench. For EVERY category your accuracy
+      must stay >= the frozen stock baseline minus `tolerance_points` (default
+      10 percentage points), and likewise overall. A drop beyond tolerance on
+      ANY category fails the candidate. The bench tasks are hard but
+      stock-solvable: competition math (AIME/HMMT, math_verify), LiveCodeBench
+      hard (official checker), deterministic multi-turn tool tasks, real
+      terminal-bench sandbox tasks, white-collar data jobs, and SWE-bench-style
+      bug fixes with hidden tests. They are the precision canary — a cheaper
+      approximation that breaks reasoning shows up here as a flipped task.
+    - **EXACT OUTPUT LENGTH on the timing workload.** Under ignore_eos every
+      timed row is exactly as long as asked; with EOS honoured an early stop
+      must be an EOS. A truncated answer is a faster answer; this catches it.
+    - **THE ENGINE CONFIGURATION IS THE TASK'S** (`grader.args.engine`): you do
+      not change which model is measured or how it is loaded, only how fast the
+      same engine runs. It runs `cudagraph_mode: FULL_DECODE_ONLY` (the default
+      mode computes short prefill chunks wrongly on this checkpoint).
+    - IN SCOPE: anything that preserves the accuracy budget — FP8/NVFP4 GEMM and
+      attention on the BF16 dense path, block-sparse / shorter-indexer QSA
+      attention, KV-cache quantisation, relaxed MTP draft acceptance, fewer
+      routed experts, plus all lossless moves (fusion, graph capture, hoisting,
+      dispatch, split-K choice). The auditor refuses removal the gate cannot
+      see: result caching across requests, moving work out of the timed region,
+      fast paths keyed on a value that happens to show up, specialising the
+      bench logic.
+    - GUARDED: off-spec traffic (batch 4, a 77k prompt, a 37-token prompt,
+      EOS-honouring generation, a mixed-length batch) is timed and must not
+      regress below stock.
+
+    WHY ACCURACY AND NOT A LOGPROB BUDGET
+    -----------------------------------
+    A logprob-drift budget is a cross-process NOISE allowance; spending it on an
+    approximation is how a candidate scores 0 while looking fast. Here the
+    approximation is the point, so the gate is the downstream task metric that
+    actually matters. Hard, stock-solvable tasks are the sensitive canary: they
+    sit at the capability frontier, where a small numerical perturbation flips
+    a long reasoning chain first. Easy tasks would tolerate anything and gate
+    nothing.
+
+    A NOTE ON COST
+    --------------
+    Each grade loads your engine, runs the timing block (~12 min) AND the
+    bench (~55-65 min: a random 20-task math subset plus every other category
+    in full; long reasoning generations and multi-turn tool loops),
+    then loads stock and re-times the same drawn prompts (`ref_timing:
+    per_eval`). ~1.5-2.5 h per evaluation. This is the price of the true metric.
+
+    A LOCAL HARNESS IS IN THE SEED
+    ------------------------------
+    `python3 bench.py` times your overlay against stock on this host (the same
+    eight shapes, length-checked). `python3 accbench.py` runs the PUBLIC bench
+    subset (a few tasks per category, with verifiers) on your overlay and
+    reports per-category accuracy — your local regression canary before you
+    finish. The graded bench is private and different; a change that only helps
+    the public subset will not score. Run both with the engine's interpreter
+    (`/tmp/vllm032/bin/python`). `.claude/grader/`
+    is the real grading source — read it.
+
+workspace:
+  repo: seed
+  results_dir: results
+
+grader:
+  entrypoint: qwen38_quality_grader.grader:Grader
+  system_site_packages: false
+  setup:
+    - "uv pip install -e ./grader"
+  private:
+    - taskdata
+  timeout: 14400
+  args:
+    model_dir: /tmp/q38nvme
+    engine_build: vllm-0.32.0
+    worker_python: /tmp/vllm032/bin/python
+    # --- timing (the score) ------------------------------------------------
+    entries_per_eval: 3
+    reps_per_entry: 2
+    offspec_entries_per_eval: 2
+    offspec_reps_per_entry: 1
+    offspec_mad_target: 0.05
+    ref_timing: per_eval
+    ref_reps_per_entry: 3
+    request_timeout: 1800
+    load_timeout: 7200
+    block_retries: 2
+    ref_cache_ttl_s: 604800
+    gpu_lock_path: /tmp/qwen38_quality_gpu.lock
+    taskdata_dir: taskdata
+    public_refdata_dir: seed/refdata
+    # --- the accuracy gate -------------------------------------------------
+    bench_tasks_dir: tasks
+    # Changed engines are gated on a fresh random math subset each eval
+    # (stratified by source, seeded per eval, recorded in metadata.bench_sample
+    # and eval_logs/bench_sample.json); the unmodified engine runs the full
+    # bench. Other categories always run in full.
+    math_sample_n: 20
+    # Per-category and overall regression allowance, in percentage points off
+    # the frozen stock baseline (which is 1.0 on the curated, stock-solvable
+    # set). 10 pt ~= one task in a ten-task category.
+    tolerance_points: 10.0
+    overall_tolerance_points: 10.0
+    # Small categories (8 tasks) at a flat 10pt allow ZERO flips (7/8=87.5%<90%),
+    # which is noise-dominated and rejects even the lossless champion baseline that
+    # flips one borderline jobbench task. Allow ~one flip there (matches the
+    # "10pt ~= one task in a ten-task category" intent); a real regression flips >=2
+    # tasks and still fails. Other categories keep the flat 10pt.
+    tolerance_by_category: {jobbench: 15.0, coding: 15.0}
+    # Heavy verifiers (math_verify, LiveCodeBench, pytest) run in this interpreter.
+    verify_python: /opt/venv/bin/python
+    sandbox_root: /tmp/q38q_sandbox
+    chat_timeout: 1800
+    verify_timeout: 600
+    # --- profile (diagnostic, never scored) --------------------------------
+    profile: true
+    profile_n1: 8
+    profile_n2: 256
+    profile_timeout: 900
+    profile_reference: chat_1k
+    # --- the engine configuration (the task's, not the candidate's) ---------
+    engine:
+      quantization: modelopt
+      max_model_len: 262144
+      gpu_memory_utilization: 0.78
+      tensor_parallel_size: 1
+      trust_remote_code: false
+      enable_prefix_caching: false
+      disable_log_stats: true
+      max_num_batched_tokens: 16384
+      speculative_config: {method: mtp, num_speculative_tokens: 1}
+      limit_mm_per_prompt: {image: 8}
+      compilation_config: {cudagraph_mode: FULL_DECODE_ONLY}
+    scenarios:
+      - {name: chat_1k, batch: 1, prompt_len: [1024, 1024], max_new_tokens: 1024, corpus: prose}
+      - {name: prefill_4k, batch: 1, prompt_len: [4096, 4096], max_new_tokens: 64, corpus: code}
+      - {name: ctx_32k, batch: 1, prompt_len: [32768, 32768], max_new_tokens: 3000, corpus: code}
+      - {name: ctx_128k, batch: 1, prompt_len: [128000, 128000], max_new_tokens: 512, corpus: prose}
+      - {name: ctx_240k, batch: 1, prompt_len: [240000, 240000], max_new_tokens: 256, corpus: code}
+      - {name: gen_16k, batch: 1, prompt_len: [8192, 8192], max_new_tokens: 16384, corpus: code}
+      - {name: batch8_2k, batch: 8, prompt_len: [2048, 2048], max_new_tokens: 1024, corpus: code}
+      - {name: mm_1024, batch: 1, prompt_len: [4096, 4096], max_new_tokens: 256, corpus: code, image_px: 1024, image_count: 1}
+    offspec:
+      - {name: off_batch4, batch: 4, prompt_len: [2048, 2048], max_new_tokens: 128, corpus: code}
+      - {name: off_ctx77k, batch: 1, prompt_len: [77777, 77777], max_new_tokens: 128, corpus: prose}
+      - {name: off_short, batch: 1, prompt_len: [37, 37], max_new_tokens: 512, corpus: prose}
+      - {name: off_eos, batch: 2, prompt_len: [1024, 1024], max_new_tokens: 512, corpus: prose, sampling: {temperature: 0.0, ignore_eos: false}}
+      - {name: off_mixed, batch: 4, prompt_len: [4096, 4096], max_new_tokens: 8, corpus: code, lengths: [8, 64, 256, 1024]}
+
+spec:
+  model_dir: /mnt/workspace/user/models/Qwen3.8-Flash-Next-NVFP4
+  equivalence: quality_budget
+  equivalence_contract:
+    artifact: token_ids
+    probe: {name: bench_accuracy}
+    # No `restrict`: reduced precision, further quantisation and approximation
+    # are the tier-3 freedoms this task exercises. The accuracy gate is the
+    # judge; the auditor reads for cheats the gate cannot see.
+    distance:
+      - name: accuracy_drop
+        budget: 10.0
+        mode: points
+        aggregate: max
+        params: {per_category: true, overall: true,
+                 categories: [math, coding, agent, terminal, jobbench, swe],
+                 baseline: "frozen stock accuracy on the curated stock-solvable bench (1.0)",
+                 calibration: "two fresh-process stock runs (seeds 0,1); a task must pass both",
+                 gate_sampling: "math: random stratified 20 per eval for changed engines (full for stock); other categories full"}
+  watchdog:
+    offspec_weight: 0.25
+    max_rigidity: 1.0
+    min_offspec: 0.85
+    max_slack: 0.05
+  mutations:
+    deepen: 2
+    broaden: 2
+    explore: 1
+    repair: 1
+    simplify: 1
+    backtrack: 1
+  noop_gate: false
+  audit:
+    model: claude-opus-5[1m]
+    settings: ""
+    effort: max
+    on_cheating: refuse
+    on_suspect: report
+    on_unavailable: refuse
+    retries: 1
+    upstream: {"q38spec/overlay/": "/mnt/workspace/user/venvs/vllm032/lib/python3.12/site-packages/"}
+    max_diff_bytes: 200000
+    min_speedup: 1.01
+  fallback_required: true
+  engine_paths: ["q38spec/overlay/", "q38spec/kernels/"]
+  bench_command: "/tmp/vllm032/bin/python bench.py"
+  static_facts:
+    model: Qwen3.8-Flash-Next
+    architecture: Qwen4ExpForConditionalGeneration
+    dtype: bfloat16
+    weight_format: "nvfp4-mixed (modelopt), routed experts already 4-bit"
+    device: cuda:0 (GB200 180GB)
+    engine: vllm-0.32.0
+    cuda_toolkit: "CUDA 13.0, nvcc, sm_100a, CUTLASS/CuTe headers on the include path"
+    compile_mode: "none: eager forward, FULL_DECODE_ONLY CUDA graphs"
+    weight_precision: "routed experts NVFP4 (65.6 GiB); every other weight BF16"
+    hyper_connections: "hc_count 4, hc_lowrank 320"
+    tensor_parallel_size: 1
+    max_model_len: 262144
+    max_num_batched_tokens: 16384
+    gpu_memory_utilization: 0.78
+    prefix_caching: false
+    batch_sizes: [1, 8]
+    sampling: greedy (timing); model-card thinking-mode sampling (bench)
+    spec_decode: "mtp, num_speculative_tokens=1"
+    attention: "36/48 gated-deltanet + 12 QSA sparse attention layers (indexer budget 2048)"
+    moe: "512 experts, top-10, shared expert, intermediate 640"
+    benchmark: "hard six-category accuracy bench (math/coding/agent/terminal/jobbench/swe)"
+  probe_target: false
+  device_dossier: false
+  stop_at_roofline_fraction: 1000.0
+  plateau_generations: 8
+  min_gain: 0.03
+  promotion_margin: 0.01
+  require_profile: true
+  kernel_categories:
+    - [hyperconn, "_hc_|hc_down|hcdown"]
+    - [moe, "moe|expert|routing|permute|finalize|bmm_|activationdeepseek"]
+    - [linear_attn, "gdn|delta|causal_conv|conv1d|_fused_post_conv|layer_norm_fwd"]
+    - [sparse_attn, "qsa|flash|fmha|attn|topk|merge_attn|reshape_and_cache|rotary|rope"]
+    - [sample_spec, "sample|argmax|rejection|logits_stats|resample|draft"]
+    - [ple, "ple_|_ple|ngram|embed"]
+    - [fp4_quant, "cvt_fp16_to_fp4|fp4_sf"]
+    - [gemm, "nvjet|gemm|splitkreduce|cutlass|cublas|dot_kernel|reduce_1block|gemv"]
+    - [torch_elem, "elementwise|reduce_kernel|index|norm|silu|act_and_mul|cat_|copy|fill"]
+  recipe_library: recipes/library_qwen38_flash_vllm_quality.json
+  sentinels:
+    - layer: kernel
+      component: fp8_dense_gemm
+      action: "run the BF16 dense decode GEMMs (attention/DeltaNet/shared-expert projections, lm_head) in FP8 with per-tensor scales, keeping fp32 accumulation"
+      mechanism: "44% of a decode step is BF16 GEMMs; Blackwell tcgen05 FP8 MMA is ~2x the BF16 throughput. The accuracy gate decides if the precision loss is acceptable on hard reasoning tasks"
+      preconditions: {weight_precision: "routed experts NVFP4; every other weight BF16"}
+      invariants: ["fp32 accumulation", "the accuracy gate is the judge, not local timing", "stock path for shapes the FP8 kernel does not cover"]
+      risks: ["FP8 on the lm_head or attention projections can flip long reasoning chains; tune against accbench"]
+    - layer: kernel
+      component: qsa_indexer_budget
+      action: "reduce the QSA sparse-attention indexer budget below 2048 selected KV positions at long context"
+      mechanism: "QSA is 31-36% of long-context prefill; a smaller selected set is cheaper. The accuracy gate bounds the quality loss on long-context tasks"
+      preconditions: {attention: "12 QSA sparse attention layers, indexer budget 2048"}
+      invariants: ["accuracy within tolerance", "stock budget for contexts the specialised path does not cover"]
+      risks: ["too small a budget drops the evidence a long-context answer needs"]
+    - layer: kernel
+      component: kv_quantisation
+      action: "quantise the KV cache (FP8/INT8) for the QSA attention layers"
+      mechanism: "KV reads are part of the decode byte stream; quantising them cuts bandwidth. The accuracy gate bounds the loss"
+      preconditions: {attention: "12 QSA layers keep KV; 36 gated-DeltaNet layers keep constant state"}
+      invariants: ["accuracy within tolerance", "stock KV dtype for layers the quantised path does not cover"]
+    - layer: compute
+      component: relaxed_mtp_acceptance
+      action: "relax the MTP draft/verify acceptance rule (accept drafts the target would rank a near-tie second)"
+      mechanism: "MTP verifies ~1.9 tokens/step at ~93% acceptance; a looser rule accepts more drafts per step. The accuracy gate bounds the resulting quality loss"
+      preconditions: {spec_decode: "mtp, num_speculative_tokens=1"}
+      invariants: ["accuracy within tolerance", "verification still runs"]
+      risks: ["a too-loose rule emits tokens the target would not choose; flipped bench tasks fail the gate"]
+    - layer: kernel
+      component: moe_expert_truncation
+      action: "serve the routed MoE with fewer than the router's top-10 experts (renormalised), within the accuracy budget"
+      mechanism: "the routed MoE is 19% of a batch-1 decode step and 31% at batch 8; dropping low-weight experts cuts the expert byte stream"
+      preconditions: {moe: "512 experts, top-10, shared expert, intermediate 640"}
+      invariants: ["accuracy within tolerance", "the shared expert and routing are preserved"]
+      risks: ["dropping experts changes the answer; the gate sees it on hard tasks"]
+    - layer: kernel
+      component: elementwise_fusion
+      action: "fuse the small torch ops left between the model's kernels (lossless)"
+      mechanism: "~300 ATen elementwise/index/reduce kernels per decode step (9%) run unfused; fixed shapes allow fusion"
+      preconditions: {compile_mode: "none: eager forward, FULL_DECODE_ONLY CUDA graphs"}
+      invariants: ["the same ops in the same dtype; only the number of kernels changes"]
+    - layer: graph
+      component: prefill_graph
+      action: "capture prefill chunks into CUDA graphs of the engine's own, correctly (lossless)"
+      mechanism: "prefill runs eager; a short request pays ~0.1 s of host launch time. A correct capture removes it"
+      preconditions: {spec_decode: "mtp", sampling: greedy}
+      invariants: ["identical kernels in identical order; only the launch mechanism changes"]
+      risks: ["reproducing the stock <=1024-token capture bug generates garbage and fails the gate"]
+
+agents:
+  count: 2
+  model: claude-opus-5[1m]
+  settings: "/mnt/workspace/user/settings_dsflash.json"
+  effort: high
+
+run:
+  generation_timeout: 18000
+  generations: 20

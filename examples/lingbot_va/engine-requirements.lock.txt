@@ -1,0 +1,23 @@
+# LingBot-VA engine venv — verified working set (GB200 aarch64, CUDA 13.0).
+# The engine reuses the host /opt/venv torch via a .pth (see ENV.md); these are
+# the engine-specific pins verified by importing them in the working venv.
+# torch itself is 2.9.1+cu130 (aarch64), provided by /opt/venv or install with:
+#   pip install torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cu130
+numpy==2.4.6
+diffusers==0.36.0
+transformers==4.55.2
+tokenizers==0.21.4
+einops==0.8.2
+safetensors==0.7.0
+accelerate==1.13.0
+easydict==1.14
+ftfy==6.3.1
+websockets==17.4
+msgpack==1.1.2
+opencv-python==4.11.0.86
+imageio==2.38.2
+imageio-ffmpeg==0.8.1
+pyyaml==6.0.3
+huggingface-hub==0.36.0
+# wan_va is NOT pip-installed (the repo pyproject names a different package);
+# it is exposed via a .pth pointing at the repo root. See ENV.md.

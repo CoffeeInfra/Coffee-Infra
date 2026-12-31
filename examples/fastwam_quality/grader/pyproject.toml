@@ -1,0 +1,13 @@
+[project]
+name = "fastwam-quality-grader"
+version = "0.1.0"
+description = "Tier-3 quality_budget grader: real LIBERO rollouts, success-rate gate, inference-second speedup."
+requires-python = ">=3.11"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fastwam_quality_grader"]

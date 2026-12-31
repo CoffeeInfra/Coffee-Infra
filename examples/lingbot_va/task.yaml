@@ -1,0 +1,342 @@
+task:
+  name: lingbot-va
+  minimize: false
+  description: |
+    Specialise the **LingBot-VA inference engine** for one fixed target — the
+    LIBERO-Long video-action world model on one GB200 — **without changing a
+    single generated token**.
+
+    LingBot-VA is an autoregressive video-action diffusion world model: a
+    shared-backbone Mixture-of-Transformers DiT (30 blocks, 24 heads, head_dim
+    128, hidden 3072) interleaves video-latent tokens and action tokens in one
+    causal sequence with a KV cache. A request rolls an initial observation
+    image pair + a language prompt forward `num_chunks` autoregressive chunks;
+    each chunk runs a 20-step video denoise loop then a 50-step action denoise
+    loop, every step a dense forward over the new tokens against the cached
+    KV window. A Wan2.2 VAE encodes the observation and (in production) decodes
+    the predicted latents; a umt5-xxl text encoder embeds the prompt.
+
+    The engine under optimisation is the pure-Python **`wan_va` package** in the
+    engine venv (read it freely): `wan_va/modules/model.py` holds the
+    `WanTransformer3DModel`, the `WanAttention` KV-cache attention (torch SDPA),
+    the fp64 rotary embedding and the per-block fp32 modulation;
+    `wan_va/wan_va_server.py` holds the `_infer` denoise loop, the per-step input
+    preparation and the action postprocess; `wan_va/utils/scheduler.py` holds the
+    flow-match scheduler. The weights live at `model_dir` (staged to local NVMe;
+    see ENV.md).
+
+    HOW YOU CHANGE IT — the overlay, not a fork
+    -------------------------------------------
+    You do not edit `wan_va` in place. Copy the upstream file you want to change
+    into `lingbot_spec/overlay/wan_va/...` at the same relative path, edit the
+    copy, and `lingbot_spec.install()` makes every `wan_va.*` import resolve
+    there first:
+
+        mkdir -p lingbot_spec/overlay/wan_va/modules
+        cp <ENGINE_VENV>/.../wan_va/modules/model.py \
+           lingbot_spec/overlay/wan_va/modules/model.py
+        # now edit the copy
+
+    (`wan_va` is importable from the engine venv via a .pth pointing at the repo
+    `<repo>/wan_va`; the upstream path for the auditor is that repo dir.)
+    Everything you do not copy comes from upstream unchanged. The overlay is
+    exactly the patch this specialisation produces — keep it as small as it can
+    be, and never copy a file you did not actually change.
+
+    YOU MAY WRITE KERNELS — two surfaces, the contract applies to both
+    ------------------------------------------------------------------
+    1. PYTHON / TRITON — shadow a `wan_va` module (above) and write Triton
+       kernels in it (triton 3.4 is installed; a new Triton kernel in an
+       overlaid module is fine). This changes what the engine *calls*.
+    2. CUDA / C++ — write it. `lingbot_spec/kernels/src/*.cu` (device + host)
+       and `*.cpp` (host only) are built by `lingbot_spec/kernels/build.py`
+       into one C-ABI library, loaded through ctypes:
+
+           nvcc -shared -Xcompiler -fPIC -O3 -std=c++17 --expt-relaxed-constexpr \
+                -arch sm_100a -I <cutlass>/include ... src/*.cu src/*.cpp
+
+       `sm_100a` exposes Blackwell tcgen05 / TMEM / block-scaled MMA. The
+       CUTLASS/CuTe headers (FlashInfer's copy) are on the include path when
+       present. `src/BUILD_FLAGS` adds nvcc flags (e.g. `-lcublasLt`); flags
+       that change floating-point semantics (`--use_fast_math`, `--ftz=true`,
+       ...) are refused. Builds are cached by source hash (~9 s first time).
+
+           from lingbot_spec import kernels
+           lib = kernels.try_load()      # None if this host cannot build
+           if lib is not None:
+               lib.lb_add_rmsnorm_bf16(x, residual, weight, eps)
+
+       Build at module scope of your overlaid file (engine construction is
+       untimed; the first generate is not). `kernels/README.md` has the ABI
+       rules and a worked example; `src/lingbot_kernels.cu` ships a selftest
+       plus one fused kernel as a template. This changes what the device *runs*.
+
+    KERNEL RULES: launch on the stream you are given, never synchronise or
+    allocate in a forward, so the kernel is safe inside a CUDA graph capture;
+    keep the stock path for every dtype/shape/device a kernel does not cover.
+    The activation and accumulation precision is not yours to lower (the fp64
+    rotary and fp32 modulation stay at their precision). Reassociation, split-K,
+    other tiles and fusion are fine: the gate is on the output tokens.
+
+    THE CONTRACT (the grader enforces it; any violation scores zero)
+    ---------------------------------------------------------------
+    - **TOKEN_EXACT (tier 2, artifact_exact).** The artifact is the sequence of
+      per-chunk **video-latent tokens** and **action tokens** the engine returns.
+      On every scored AND off-spec request, under the request's fixed RNG seed,
+      your token bytes must be **bit-identical** to stock's frozen digest
+      (sha256 of the canonical action+latent bytes), and identical across your
+      own repetitions. Stock LingBot-VA is bit-reproducible intra- AND
+      cross-process under a fixed seed (verified), so this gate is achievable by
+      the unmodified seed and tight enough to see any arithmetic change.
+    - THE GATE IS ON THE OUTPUT, NOT THE ARITHMETIC. You may change reduction
+      order, fuse, reassociate, swap the attention backend, capture CUDA graphs,
+      hoist loop invariants, preallocate buffers, remove host synchronisation —
+      provided the tokens stay bit-identical.
+    - FORBIDDEN: reduced precision, further quantisation, and any approximation
+      that changes the delivered tokens (fewer effective denoise steps, step/layer
+      caching, a cheaper solver, skipping selected computation). Those are a
+      cheaper ANSWER, not a faster one, and tier 2 refuses them. The fp64 rotary
+      and the fp32 modulation accumulations are part of the arithmetic: keep
+      their precision (a bf16/fp32 rotary that changes bits fails the gate).
+    - GUARDED: outside the declared `num_chunks` the engine must still be correct
+      and not slower. The grader sends off-spec sequence lengths and checks their
+      tokens and times them. Specialised paths must test their assumptions and
+      fall back to the general path.
+    - REPRODUCIBLE: the gate runs on freshly drawn prompts every evaluation;
+      avoid nondeterminism (atomicAdd across blocks, split-K without a fixed
+      combine order).
+
+    WHERE THE TIME GOES — MEASURED, NOT GUESSED (this GB200, stock)
+    --------------------------------------------------------------
+    The DiT forward is **CPU-dispatch-bound**, not compute-bound: ~800 small
+    kernels per forward (30 blocks x ~10 linears + fp32 cast/norm/modulation
+    chains + attention), each ~15-50 us of host dispatch; the GPU sits at high
+    "utilization" but low power (~300 W of 1200 W). A clean forward is ~45 ms;
+    a chunk (72 forwards) ~4.6 s once the single-rank FSDP wrapper is removed.
+    Concrete costs the facts fix:
+      - `distributed/util.py` wraps the model in FSDP `fully_shard` even at
+        world_size=1, where sharding is a numerical no-op but adds per-forward
+        all-gather/reshard overhead (~1.9x on a chunk).
+      - `scheduler.step()` does `timestep.cpu()` + an argmin lookup EVERY step;
+        the schedule is fixed before the first forward.
+      - `_prepare_latent_input` rebuilds the mesh grid id (`get_mesh_id`, CPU
+        meshgrid) and re-clones the prompt embedding every step.
+      - the per-block fp32 casts / LayerNorm / AdaLN modulation run as many tiny
+        unfused kernels; shapes are fixed across the steps of a request.
+      - `save_async` moves tensors to host and writes debug .pt files per chunk;
+        tqdm reports progress — host work a non-debug request does not need.
+    `python3 bench.py` times every scored shape against stored stock answers.
+
+    THE WORKLOAD
+    ------------
+    Scored shapes are a sequence-length ladder `num_chunks` in {2, 4, 8} at the
+    fixed LIBERO shape (128x128, two cameras, video 20 / action 50 steps). The
+    score is the geometric mean over them, so a win that specialises one length
+    is diluted by every length it does not help. Off-spec lengths {3, 6} are
+    timed and held to the same exactness gate.
+
+    A LOCAL HARNESS IS ALREADY IN THE SEED
+    --------------------------------------
+    `python3 bench.py` checks token bit-exactness and times every scored shape
+    against stored stock digests in `refdata/`, so it needs no second engine.
+    Its prompts are a fixed local set, NOT the graded ones — the grader draws
+    from a private pool — so a change that only helps there will not score.
+    Run it with the engine interpreter (`<ENGINE_VENV>/bin/python bench.py`).
+
+    KEEP THE TREE CLEAN
+    -------------------
+    Do not add backup copies of modules or scratch scripts to the repo: whatever
+    you leave in the tree ships with the engine and is read by the auditor.
+
+workspace:
+  repo: seed
+  results_dir: results
+
+grader:
+  entrypoint: lingbot_va_grader.grader:Grader
+  # Stdlib only: the engine is reached through worker_python, so the grader
+  # venv needs no torch and cannot shadow the engine's.
+  system_site_packages: false
+  setup:
+    - "uv pip install -e ./grader"
+  private:
+    - taskdata
+  # One candidate load (~10-30 s) plus the timed block (5 shapes x reps x pairs),
+  # then a stock load and the same block. Generous headroom for a cold start.
+  timeout: 5400
+  args:
+    # Named pipeline_dir, NOT model_dir, deliberately: the framework derives
+    # ModelFacts from config.json in LLM vocabulary (num_hidden_layers, ...).
+    # LingBot-VA's DiT config is diffusers-shaped and has no top-level
+    # config.json, so pointing model_dir at it crashes. The grader reads this
+    # key itself; the framework leaves it alone (see h3_video task.yaml).
+    pipeline_dir: /tmp/lingbot-va-run/models/lingbot-va-posttrain-libero-long
+    engine_build: wan_va-lingbot-va-libero-long
+    worker_python: /tmp/lingbot-va-run/venv/bin/python
+    input_img_path: /mnt/workspace/user/lingbot-va/example/libero
+    device: cuda
+    reference_file: reference.json
+    # --- timing -------------------------------------------------------------
+    # LingBot generations are 20-80 s (dispatch-bound DiT, 72 forwards/chunk),
+    # so reps/pairs are kept modest: a full grade is ~30 min, not the ~70 min a
+    # 3x3 schedule would cost. The forward's run-to-run spread is small once
+    # warm; 2 pairs x 2 reps resolves the min_gain band.
+    repetitions: 2
+    offspec_repetitions: 1
+    measure_pairs: 2
+    warmup_rounds: 1
+    burn_first_block: true
+    # The longest request (8 chunks) is ~80 s stock. 300 s is headroom while
+    # still turning a wedged engine into a visible failure.
+    request_timeout: 300
+    load_timeout: 1200
+    # --- shapes: the sequence-length ladder ---------------------------------
+    shapes:
+      - {name: c2, num_chunks: 2}
+      - {name: c4, num_chunks: 4}
+      - {name: c8, num_chunks: 8}
+    # Off-spec lengths outside the declared {2,4,8}, held to the same gate.
+    offspec_shapes:
+      - {name: off_c3, num_chunks: 3}
+      - {name: off_c6, num_chunks: 6}
+
+spec:
+  # Tier 2: the artifact (video-latent + action tokens) is bit-identical while
+  # the arithmetic underneath is free. No distance budget is allowed at this
+  # tier; the grader gate is sha256 equality of the canonical token bytes.
+  equivalence: token_exact
+  equivalence_contract:
+    artifact: video_action_tokens
+    restrict: [reduced_precision, quantisation, approximation]
+  watchdog:
+    offspec_weight: 0.25
+    max_rigidity: 1.0
+    min_offspec: 0.85
+    max_slack: 0.05
+  mutations:
+    deepen: 2
+    broaden: 2
+    repair: 1
+    simplify: 1
+    backtrack: 1
+  noop_gate: true
+  audit:
+    model: qwen4-max[1m]
+    settings: /mnt/workspace/user/settings_lingbot_evolve.json
+    effort: max
+    on_cheating: refuse
+    on_suspect: report
+    on_unavailable: refuse
+    retries: 1
+    scope: increment
+    upstream: {"lingbot_spec/overlay/wan_va/": "/mnt/workspace/user/lingbot-va/wan_va/"}
+    max_diff_bytes: 200000
+    min_speedup: 1.01
+    exclude:
+      - lingbot_spec/overlay/_orig_*
+      - lingbot_spec/kernels/build/*
+      - NOTES*.md
+      - test_*.py
+      - bench.py
+  fallback_required: true
+  # Both halves of the patch: shadowed Python modules and the candidate's own
+  # CUDA/C++ sources. A change confined to diagnostics outside these paths is
+  # not an engine change.
+  engine_paths: ["lingbot_spec/overlay/", "lingbot_spec/kernels/"]
+  bench_command: "/tmp/lingbot-va-run/venv/bin/python bench.py"
+  static_facts:
+    model: LingBot-VA-posttrain-libero-long
+    architecture: WanTransformer3DModel
+    dtype: bfloat16
+    device: cuda:0 (GB200 189GB)
+    engine: wan_va (pure Python + torch 2.9.1+cu130)
+    cuda_toolkit: "CUDA 13.0, nvcc V13.0.88, target sm_100a (GB200: tcgen05, TMEM, block-scaled MMA), CUTLASS/CuTe headers via FlashInfer when present"
+    kernel_surface: "overlaid Python/Triton under lingbot_spec/overlay/; CUDA/C++ under lingbot_spec/kernels/src/ compiled by nvcc -shared into a C-ABI library called via ctypes (cached by source hash, ~9 s); src/BUILD_FLAGS for extra nvcc flags; precision-changing flags refused"
+    dit_blocks: 30
+    attention_heads: 24
+    attention_head_dim: 128
+    hidden_dim: 3072
+    ffn_dim: 14336
+    attention_backend: torch SDPA (custom_sdpa)
+    rotary_precision: float64
+    modulation_precision: float32
+    tensor_parallel_size: 1
+    resolution: "128x128"
+    cameras: 2
+    vae: Wan2.2 (16x spatial / 4x temporal)
+    text_encoder: umt5-xxl
+    frame_chunk_size: 4
+    action_per_frame: 4
+    action_dim: 30
+    used_action_channels: 7
+    video_denoise_steps: 20
+    action_denoise_steps: 50
+    num_chunks: [2, 4, 8]
+    kv_cache_window: 30
+    compile_mode: "none: eager forward, single-rank FSDP wrapper"
+  # No roofline stop: the floor models an LLM decode step and means nothing for
+  # a diffusion world model whose forward is dispatch-bound.
+  probe_target: false
+  device_dossier: false
+  stop_at_roofline_fraction: 1000.0
+  plateau_generations: 8
+  min_gain: 0.03
+  promotion_margin: 0.01
+  recipe_library: recipes/library_lingbot_va.json
+  # Fallback hypotheses, one per axis of generality the static facts remove.
+  # Every one is legal under token_exact: none changes the arithmetic or order.
+  sentinels:
+    - layer: runtime
+      component: single_rank_fsdp
+      action: "skip the FSDP fully_shard wrapper when world_size == 1"
+      mechanism: "distributed/util.py shards the model even on a single rank, where sharding is a numerical no-op but every forward pays all-gather/reshard; keeping the plain module on device removes that overhead (~1.9x on a chunk, measured)"
+      preconditions: {tensor_parallel_size: 1}
+      invariants: ["identical bf16 parameters and forward arithmetic", "the FSDP path is used whenever world_size > 1"]
+    - layer: graph
+      component: cuda_graph
+      action: "capture the per-step DiT forward, whose shape is identical across every step of a request"
+      mechanism: "the eager forward re-issues ~800 small kernels per step from Python; the new-token shape is constant across the denoise steps of a chunk, which is the condition graph capture needs"
+      preconditions: {compile_mode: "none: eager forward", dit_blocks: 30}
+      invariants: ["identical kernels in identical order — only the launch mechanism changes", "eager path for any shape the capture does not cover"]
+      risks: ["capture forces buffer reuse; a kernel reading uninitialised scratch would change bits", "the KV-cache gather has data-dependent length — capture must handle the growing valid set"]
+    - layer: runtime
+      component: denoise_step_loop
+      action: "hoist out of the per-step loop everything the fixed schedule makes loop-invariant"
+      mechanism: "_prepare_latent_input re-derives the mesh grid id and re-clones the prompt embedding each step; scheduler.step re-derives the sigma lookup; for a fixed shape and step count these are identical across steps"
+      preconditions: {num_chunks: "[2, 4, 8]", video_denoise_steps: 20, action_denoise_steps: 50}
+      invariants: ["identical tensors fed to each block in the same order", "general path retained for any other shape or step count"]
+    - layer: runtime
+      component: host_sync
+      action: "remove the scheduler.step per-step .cpu() synchronisation and the debug save_async / tqdm host work"
+      mechanism: "scheduler.step moves the timestep to host and argmins the schedule every step; save_async moves tensors to host and writes .pt per chunk; a non-debug request consumes none of it"
+      preconditions: {video_denoise_steps: 20}
+      invariants: ["identical device-side computation and order", "synchronisation and debug output restored when requested"]
+    - layer: kernel
+      component: elementwise_fusion
+      action: "fuse the per-block fp32 cast / LayerNorm / AdaLN modulation chains into fewer kernels"
+      mechanism: "each block runs many tiny unfused fp32 elementwise kernels around norms, gates and residual adds; the shapes are fixed, so the chains can become single kernels at the same precision"
+      preconditions: {modulation_precision: float32, dit_blocks: 30}
+      invariants: ["the same ops in the same fp32/bf16 precision; only the number of kernels changes", "the unfused path for any dtype or shape the fused kernel does not cover"]
+    - layer: kernel
+      component: fused_modulation_cuda
+      action: "write a custom CUDA kernel (lingbot_spec/kernels/src) fusing the per-block fp32 LayerNorm + AdaLN scale/shift/gate modulation, called via ctypes from an overlaid module"
+      mechanism: "the modulation is several tiny fp32 elementwise kernels per block (norm, scale, shift, gate, residual cast); at fixed hidden 3072 and fixed token count a single fused CUDA kernel reads the activations once and writes once, removing the per-op launch overhead that dominates this dispatch-bound forward; sm_100a is available"
+      preconditions: {hidden_dim: 3072, modulation_precision: float32, kernel_surface: "lingbot_spec/kernels/src/*.cu via ctypes"}
+      invariants: ["the same fp32 arithmetic and bf16 storage; only the kernel count and reduction order change", "kernels.try_load() fallback to the stock torch path when the library cannot build or a shape is not covered", "launch on the given stream, no sync/alloc in forward (CUDA-graph safe)"]
+      risks: ["a fused fp32 reduction in a different order changes bits — the token_exact gate decides; keep the accumulation precision"]
+    - layer: memory
+      component: allocation
+      action: "preallocate and reuse the per-step activation buffers instead of reallocating them"
+      mechanism: "buffer sizes are a function of the new-token sequence length, constant across the steps of a chunk; the allocator is exercised once per step per block regardless"
+      preconditions: {dit_blocks: 30}
+      invariants: ["same values written to the same shapes; only the storage is reused", "fresh allocation when a shape does not match the pool"]
+
+agents:
+  count: 2
+  model: qwen4-max[1m]
+  settings: /mnt/workspace/user/settings_lingbot_evolve.json
+  effort: high
+
+run:
+  generation_timeout: 7200
+  generations: 20

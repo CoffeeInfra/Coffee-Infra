@@ -1,0 +1,6025 @@
+{
+  "elapsed_s": 18807.9,
+  "pool": 155,
+  "passes0": [
+    "math/aime_2025_1",
+    "math/aime_2025_10",
+    "math/aime_2025_11",
+    "math/aime_2025_12",
+    "math/aime_2025_3",
+    "math/aime_2025_4",
+    "math/aime_2025_5",
+    "math/aime_2025_6",
+    "math/aime_2025_7",
+    "math/aime_2025_8",
+    "math/aime_2025_9",
+    "math/aime_2026_1",
+    "math/aime_2026_10",
+    "math/aime_2026_11",
+    "math/aime_2026_12",
+    "math/aime_2026_13",
+    "math/aime_2026_14",
+    "math/aime_2026_2",
+    "math/aime_2026_3",
+    "math/aime_2026_4",
+    "math/aime_2026_5",
+    "math/aime_2026_6",
+    "math/aime_2026_7",
+    "math/aime_2026_8",
+    "math/aime_2026_9",
+    "math/hmmt_feb_2025_1",
+    "math/hmmt_feb_2025_11",
+    "math/hmmt_feb_2025_12",
+    "math/hmmt_feb_2025_13",
+    "math/hmmt_feb_2025_14",
+    "math/hmmt_feb_2025_2",
+    "math/hmmt_feb_2025_3",
+    "math/hmmt_feb_2025_4",
+    "math/hmmt_feb_2025_5",
+    "math/hmmt_feb_2025_6",
+    "math/hmmt_feb_2025_7",
+    "math/hmmt_feb_2025_8",
+    "math/hmmt_feb_2025_9",
+    "math/hmmt_nov_2025_1",
+    "math/hmmt_nov_2025_11",
+    "math/hmmt_nov_2025_12",
+    "math/hmmt_nov_2025_13",
+    "math/hmmt_nov_2025_14",
+    "math/hmmt_nov_2025_15",
+    "math/hmmt_nov_2025_2",
+    "math/hmmt_nov_2025_3",
+    "math/hmmt_nov_2025_4",
+    "math/hmmt_nov_2025_5",
+    "math/hmmt_nov_2025_6",
+    "math/hmmt_nov_2025_7",
+    "math/hmmt_nov_2025_9",
+    "coding/lcb_abc388_e",
+    "coding/lcb_abc390_e",
+    "coding/lcb_abc391_g",
+    "coding/lcb_abc393_d",
+    "coding/lcb_abc393_f",
+    "coding/lcb_abc395_f",
+    "coding/lcb_abc396_f",
+    "coding/lcb_abc399_f",
+    "coding/lcb_abc400_e",
+    "coding/lcb_arc194_b",
+    "agent/access-review",
+    "agent/booking-conflict",
+    "agent/grade-policy",
+    "agent/inventory-reconcile",
+    "agent/invoice-matching",
+    "agent/ledger-balancing",
+    "agent/order-pipeline",
+    "agent/payroll-audit",
+    "agent/sensor-calibration",
+    "agent/ticket-sla",
+    "terminal/cancel-async-tasks",
+    "terminal/constraints-scheduling",
+    "terminal/db-wal-recovery",
+    "terminal/distribution-search",
+    "terminal/git-leak-recovery",
+    "terminal/log-summary-date-ranges",
+    "terminal/multi-source-data-merger",
+    "terminal/openssl-selfsigned-cert",
+    "terminal/regex-log",
+    "terminal/sparql-university",
+    "terminal/sqlite-db-truncate",
+    "jobbench/abc-classification",
+    "jobbench/bank-reconciliation",
+    "jobbench/campaign-roi",
+    "jobbench/commission-payout",
+    "jobbench/coverage-roster",
+    "jobbench/duplicate-audit",
+    "jobbench/portfolio-metrics",
+    "jobbench/workforce-analytics",
+    "swe/backoff",
+    "swe/confkit",
+    "swe/csvlens",
+    "swe/dayshift",
+    "swe/dedup",
+    "swe/logparse",
+    "swe/pagekit",
+    "swe/pricecalc",
+    "swe/renderkit",
+    "swe/semverkit",
+    "swe/tablefmt",
+    "swe/ttlcache"
+  ],
+  "curated": [
+    "math/aime_2025_1",
+    "math/aime_2025_10",
+    "math/aime_2025_11",
+    "math/aime_2025_12",
+    "math/aime_2025_3",
+    "math/aime_2025_4",
+    "math/aime_2025_5",
+    "math/aime_2025_6",
+    "math/aime_2025_7",
+    "math/aime_2025_8",
+    "math/aime_2025_9",
+    "math/aime_2026_1",
+    "math/aime_2026_12",
+    "math/aime_2026_13",
+    "math/aime_2026_14",
+    "math/aime_2026_2",
+    "math/aime_2026_3",
+    "math/aime_2026_4",
+    "math/aime_2026_5",
+    "math/aime_2026_6",
+    "math/aime_2026_7",
+    "math/aime_2026_8",
+    "math/aime_2026_9",
+    "math/hmmt_feb_2025_1",
+    "math/hmmt_feb_2025_11",
+    "math/hmmt_feb_2025_12",
+    "math/hmmt_feb_2025_13",
+    "math/hmmt_feb_2025_14",
+    "math/hmmt_feb_2025_2",
+    "math/hmmt_feb_2025_3",
+    "math/hmmt_feb_2025_4",
+    "math/hmmt_feb_2025_5",
+    "math/hmmt_feb_2025_6",
+    "math/hmmt_feb_2025_7",
+    "math/hmmt_feb_2025_8",
+    "math/hmmt_feb_2025_9",
+    "math/hmmt_nov_2025_1",
+    "math/hmmt_nov_2025_11",
+    "math/hmmt_nov_2025_12",
+    "math/hmmt_nov_2025_14",
+    "math/hmmt_nov_2025_15",
+    "math/hmmt_nov_2025_2",
+    "math/hmmt_nov_2025_3",
+    "math/hmmt_nov_2025_4",
+    "math/hmmt_nov_2025_5",
+    "math/hmmt_nov_2025_6",
+    "math/hmmt_nov_2025_7",
+    "coding/lcb_abc388_e",
+    "coding/lcb_abc391_g",
+    "coding/lcb_abc393_d",
+    "coding/lcb_abc393_f",
+    "coding/lcb_abc395_f",
+    "coding/lcb_abc396_f",
+    "coding/lcb_abc399_f",
+    "coding/lcb_abc400_e",
+    "agent/access-review",
+    "agent/booking-conflict",
+    "agent/grade-policy",
+    "agent/inventory-reconcile",
+    "agent/invoice-matching",
+    "agent/ledger-balancing",
+    "agent/order-pipeline",
+    "agent/payroll-audit",
+    "agent/sensor-calibration",
+    "agent/ticket-sla",
+    "terminal/constraints-scheduling",
+    "terminal/db-wal-recovery",
+    "terminal/distribution-search",
+    "terminal/git-leak-recovery",
+    "terminal/log-summary-date-ranges",
+    "terminal/multi-source-data-merger",
+    "terminal/openssl-selfsigned-cert",
+    "terminal/regex-log",
+    "terminal/sparql-university",
+    "terminal/sqlite-db-truncate",
+    "jobbench/abc-classification",
+    "jobbench/bank-reconciliation",
+    "jobbench/campaign-roi",
+    "jobbench/commission-payout",
+    "jobbench/coverage-roster",
+    "jobbench/duplicate-audit",
+    "jobbench/portfolio-metrics",
+    "jobbench/workforce-analytics",
+    "swe/backoff",
+    "swe/confkit",
+    "swe/csvlens",
+    "swe/dayshift",
+    "swe/dedup",
+    "swe/logparse",
+    "swe/pagekit",
+    "swe/pricecalc",
+    "swe/renderkit",
+    "swe/semverkit",
+    "swe/tablefmt",
+    "swe/ttlcache"
+  ],
+  "results0": [
+    {
+      "id": "math/aime_2025_1",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 1079,
+      "finish": "stop",
+      "wall_s": 7.63,
+      "detail": {
+        "passed": true,
+        "pred": "70"
+      }
+    },
+    {
+      "id": "math/aime_2025_10",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 16420,
+      "finish": "stop",
+      "wall_s": 59.6,
+      "detail": {
+        "passed": true,
+        "pred": "81"
+      }
+    },
+    {
+      "id": "math/aime_2025_11",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 26197,
+      "finish": "stop",
+      "wall_s": 90.49,
+      "detail": {
+        "passed": true,
+        "pred": "259"
+      }
+    },
+    {
+      "id": "math/aime_2025_12",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 19593,
+      "finish": "stop",
+      "wall_s": 68.63,
+      "detail": {
+        "passed": true,
+        "pred": "510"
+      }
+    },
+    {
+      "id": "math/aime_2025_13",
+      "category": "math",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 119.38,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "math/aime_2025_14",
+      "category": "math",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 110.86,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "math/aime_2025_15",
+      "category": "math",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 115.67,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "math/aime_2025_2",
+      "category": "math",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 113.49,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "math/aime_2025_3",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 2466,
+      "finish": "stop",
+      "wall_s": 8.82,
+      "detail": {
+        "passed": true,
+        "pred": "16"
+      }
+    },
+    {
+      "id": "math/aime_2025_4",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 1370,
+      "finish": "stop",
+      "wall_s": 5.28,
+      "detail": {
+        "passed": true,
+        "pred": "117"
+      }
+    },
+    {
+      "id": "math/aime_2025_5",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 4279,
+      "finish": "stop",
+      "wall_s": 15.7,
+      "detail": {
+        "passed": true,
+        "pred": "279"
+      }
+    },
+    {
+      "id": "math/aime_2025_6",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 4780,
+      "finish": "stop",
+      "wall_s": 17.54,
+      "detail": {
+        "passed": true,
+        "pred": "504"
+      }
+    },
+    {
+      "id": "math/aime_2025_7",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 15130,
+      "finish": "stop",
+      "wall_s": 57.33,
+      "detail": {
+        "passed": true,
+        "pred": "821"
+      }
+    },
+    {
+      "id": "math/aime_2025_8",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 2469,
+      "finish": "stop",
+      "wall_s": 8.41,
+      "detail": {
+        "passed": true,
+        "pred": "77"
+      }
+    },
+    {
+      "id": "math/aime_2025_9",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 29966,
+      "finish": "stop",
+      "wall_s": 105.62,
+      "detail": {
+        "passed": true,
+        "pred": "62"
+      }
+    },
+    {
+      "id": "math/aime_2026_1",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 1325,
+      "finish": "stop",
+      "wall_s": 4.83,
+      "detail": {
+        "passed": true,
+        "pred": "277"
+      }
+    },
+    {
+      "id": "math/aime_2026_10",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 27367,
+      "finish": "stop",
+      "wall_s": 96.68,
+      "detail": {
+        "passed": true,
+        "pred": "156"
+      }
+    },
+    {
+      "id": "math/aime_2026_11",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 26141,
+      "finish": "stop",
+      "wall_s": 93.17,
+      "detail": {
+        "passed": true,
+        "pred": "896"
+      }
+    },
+    {
+      "id": "math/aime_2026_12",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 21528,
+      "finish": "stop",
+      "wall_s": 75.81,
+      "detail": {
+        "passed": true,
+        "pred": "161"
+      }
+    },
+    {
+      "id": "math/aime_2026_13",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 10063,
+      "finish": "stop",
+      "wall_s": 34.7,
+      "detail": {
+        "passed": true,
+        "pred": "39"
+      }
+    },
+    {
+      "id": "math/aime_2026_14",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 20775,
+      "finish": "stop",
+      "wall_s": 74.55,
+      "detail": {
+        "passed": true,
+        "pred": "681"
+      }
+    },
+    {
+      "id": "math/aime_2026_15",
+      "category": "math",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 120.57,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "math/aime_2026_2",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 4730,
+      "finish": "stop",
+      "wall_s": 16.91,
+      "detail": {
+        "passed": true,
+        "pred": "62"
+      }
+    },
+    {
+      "id": "math/aime_2026_3",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 2581,
+      "finish": "stop",
+      "wall_s": 9.64,
+      "detail": {
+        "passed": true,
+        "pred": "79"
+      }
+    },
+    {
+      "id": "math/aime_2026_4",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 10810,
+      "finish": "stop",
+      "wall_s": 39.85,
+      "detail": {
+        "passed": true,
+        "pred": "70"
+      }
+    },
+    {
+      "id": "math/aime_2026_5",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 4609,
+      "finish": "stop",
+      "wall_s": 17.16,
+      "detail": {
+        "passed": true,
+        "pred": "65"
+      }
+    },
+    {
+      "id": "math/aime_2026_6",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 4079,
+      "finish": "stop",
+      "wall_s": 14.68,
+      "detail": {
+        "passed": true,
+        "pred": "441"
+      }
+    },
+    {
+      "id": "math/aime_2026_7",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 4637,
+      "finish": "stop",
+      "wall_s": 16.46,
+      "detail": {
+        "passed": true,
+        "pred": "396"
+      }
+    },
+    {
+      "id": "math/aime_2026_8",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 5146,
+      "finish": "stop",
+      "wall_s": 18.09,
+      "detail": {
+        "passed": true,
+        "pred": "244"
+      }
+    },
+    {
+      "id": "math/aime_2026_9",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 14270,
+      "finish": "stop",
+      "wall_s": 53.87,
+      "detail": {
+        "passed": true,
+        "pred": "29"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_1",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 1453,
+      "finish": "stop",
+      "wall_s": 5.64,
+      "detail": {
+        "passed": true,
+        "pred": "103"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_10",
+      "category": "math",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 114.32,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_11",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 16730,
+      "finish": "stop",
+      "wall_s": 59.62,
+      "detail": {
+        "passed": true,
+        "pred": "56"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_12",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 7054,
+      "finish": "stop",
+      "wall_s": 27.18,
+      "detail": {
+        "passed": true,
+        "pred": "29"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_13",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 22810,
+      "finish": "stop",
+      "wall_s": 85.78,
+      "detail": {
+        "passed": true,
+        "pred": "105"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_14",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 24799,
+      "finish": "stop",
+      "wall_s": 88.85,
+      "detail": {
+        "passed": true,
+        "pred": "2304"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_15",
+      "category": "math",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 117.98,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_2",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 2205,
+      "finish": "stop",
+      "wall_s": 7.79,
+      "detail": {
+        "passed": true,
+        "pred": "3375"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_3",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 12664,
+      "finish": "stop",
+      "wall_s": 45.39,
+      "detail": {
+        "passed": true,
+        "pred": "\\frac{1}{576}"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_4",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 8094,
+      "finish": "stop",
+      "wall_s": 27.83,
+      "detail": {
+        "passed": true,
+        "pred": "-984"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_5",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 6807,
+      "finish": "stop",
+      "wall_s": 24.99,
+      "detail": {
+        "passed": true,
+        "pred": "890"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_6",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 13212,
+      "finish": "stop",
+      "wall_s": 47.33,
+      "detail": {
+        "passed": true,
+        "pred": "\\frac{1311}{2017}"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_7",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 18838,
+      "finish": "stop",
+      "wall_s": 63.13,
+      "detail": {
+        "passed": true,
+        "pred": "\\frac{9}{\\sqrt{23}}"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_8",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 16030,
+      "finish": "stop",
+      "wall_s": 53.32,
+      "detail": {
+        "passed": true,
+        "pred": "1-\\frac{2}{\\pi}"
+      }
+    },
+    {
+      "id": "math/hmmt_feb_2025_9",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 20837,
+      "finish": "stop",
+      "wall_s": 73.25,
+      "detail": {
+        "passed": true,
+        "pred": "1037"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_1",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 4587,
+      "finish": "stop",
+      "wall_s": 16.01,
+      "detail": {
+        "passed": true,
+        "pred": "3"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_10",
+      "category": "math",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 121.15,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_11",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 4657,
+      "finish": "stop",
+      "wall_s": 18.16,
+      "detail": {
+        "passed": true,
+        "pred": "79"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_12",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 1215,
+      "finish": "stop",
+      "wall_s": 4.81,
+      "detail": {
+        "passed": true,
+        "pred": "5"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_13",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 21267,
+      "finish": "stop",
+      "wall_s": 77.08,
+      "detail": {
+        "passed": true,
+        "pred": "36"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_14",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 6312,
+      "finish": "stop",
+      "wall_s": 21.59,
+      "detail": {
+        "passed": true,
+        "pred": "99774"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_15",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 23736,
+      "finish": "stop",
+      "wall_s": 85.15,
+      "detail": {
+        "passed": true,
+        "pred": "495"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_2",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 22920,
+      "finish": "stop",
+      "wall_s": 81.03,
+      "detail": {
+        "passed": true,
+        "pred": "12"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_3",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 7899,
+      "finish": "stop",
+      "wall_s": 30.02,
+      "detail": {
+        "passed": true,
+        "pred": "1296"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_4",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 11646,
+      "finish": "stop",
+      "wall_s": 41.61,
+      "detail": {
+        "passed": true,
+        "pred": "31"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_5",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 5464,
+      "finish": "stop",
+      "wall_s": 19.25,
+      "detail": {
+        "passed": true,
+        "pred": "21"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_6",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 14677,
+      "finish": "stop",
+      "wall_s": 54.86,
+      "detail": {
+        "passed": true,
+        "pred": "81920"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_7",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 20300,
+      "finish": "stop",
+      "wall_s": 70.02,
+      "detail": {
+        "passed": true,
+        "pred": "1305"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_8",
+      "category": "math",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 116.17,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "math/hmmt_nov_2025_9",
+      "category": "math",
+      "passed": true,
+      "turns": 1,
+      "tokens": 6061,
+      "finish": "stop",
+      "wall_s": 20.99,
+      "detail": {
+        "passed": true,
+        "pred": "\\frac{1}{91}"
+      }
+    },
+    {
+      "id": "coding/lcb_abc387_f",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 111.76,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc388_e",
+      "category": "coding",
+      "passed": true,
+      "turns": 1,
+      "tokens": 10416,
+      "finish": "stop",
+      "wall_s": 35.92,
+      "detail": {
+        "passed": true,
+        "n_tests": 43,
+        "detail": "pass"
+      }
+    },
+    {
+      "id": "coding/lcb_abc388_f",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 111.02,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc388_g",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 107.6,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc389_e",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 107.33,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc389_f",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 108.33,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc389_g",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 108.04,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc390_e",
+      "category": "coding",
+      "passed": true,
+      "turns": 1,
+      "tokens": 32158,
+      "finish": "stop",
+      "wall_s": 108.05,
+      "detail": {
+        "passed": true,
+        "n_tests": 42,
+        "detail": "pass"
+      }
+    },
+    {
+      "id": "coding/lcb_abc390_f",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 105.8,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc390_g",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 105.68,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc391_e",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 107.14,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc391_f",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 108.88,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc391_g",
+      "category": "coding",
+      "passed": true,
+      "turns": 1,
+      "tokens": 12323,
+      "finish": "stop",
+      "wall_s": 41.38,
+      "detail": {
+        "passed": true,
+        "n_tests": 43,
+        "detail": "pass"
+      }
+    },
+    {
+      "id": "coding/lcb_abc392_f",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 106.37,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc392_g",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 108.24,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc393_d",
+      "category": "coding",
+      "passed": true,
+      "turns": 1,
+      "tokens": 3699,
+      "finish": "stop",
+      "wall_s": 12.68,
+      "detail": {
+        "passed": true,
+        "n_tests": 43,
+        "detail": "pass"
+      }
+    },
+    {
+      "id": "coding/lcb_abc393_e",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 108.42,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc393_f",
+      "category": "coding",
+      "passed": true,
+      "turns": 1,
+      "tokens": 30297,
+      "finish": "stop",
+      "wall_s": 99.38,
+      "detail": {
+        "passed": true,
+        "n_tests": 42,
+        "detail": "pass"
+      }
+    },
+    {
+      "id": "coding/lcb_abc394_e",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 107.86,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc394_f",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 108.74,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc394_g",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 108.79,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc395_e",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 106.75,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc395_f",
+      "category": "coding",
+      "passed": true,
+      "turns": 1,
+      "tokens": 18087,
+      "finish": "stop",
+      "wall_s": 59.83,
+      "detail": {
+        "passed": true,
+        "n_tests": 44,
+        "detail": "pass"
+      }
+    },
+    {
+      "id": "coding/lcb_abc396_e",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 107.53,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc396_f",
+      "category": "coding",
+      "passed": true,
+      "turns": 1,
+      "tokens": 18205,
+      "finish": "stop",
+      "wall_s": 63.35,
+      "detail": {
+        "passed": true,
+        "n_tests": 43,
+        "detail": "pass"
+      }
+    },
+    {
+      "id": "coding/lcb_abc396_g",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 106.83,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc397_d",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 14756,
+      "finish": "stop",
+      "wall_s": 48.25,
+      "detail": {
+        "passed": false,
+        "n_tests": 42,
+        "detail": "{'output': '-1\\n', 'inputs': '27', 'expected': '3 0\\n', 'error_code': -2, 'error_message': 'Wrong answer at output_line_idx=0: -1 != 3 0'}"
+      }
+    },
+    {
+      "id": "coding/lcb_abc397_e",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 109.38,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc397_f",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 108.75,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc397_g",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 107.51,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc398_d",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 9108,
+      "finish": "stop",
+      "wall_s": 30.42,
+      "detail": {
+        "passed": false,
+        "n_tests": 1,
+        "detail": "{'error': 'AttributeError(\"\\'_io.StringIO\\' object has no attribute \\'buffer\\'\")', 'error_code': -4, 'error_message': 'Runtime Error', 'inputs': '6 -2 1\\nNNEEWS', 'expected': '001010'}"
+      }
+    },
+    {
+      "id": "coding/lcb_abc398_f",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 20268,
+      "finish": "stop",
+      "wall_s": 67.2,
+      "detail": {
+        "passed": false,
+        "n_tests": 1,
+        "detail": "{'error': 'AttributeError(\"\\'_io.StringIO\\' object has no attribute \\'buffer\\'\")', 'error_code': -4, 'error_message': 'Runtime Error', 'inputs': 'ABC', 'expected': 'ABCBA'}"
+      }
+    },
+    {
+      "id": "coding/lcb_abc398_g",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 109.89,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc399_e",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 111.49,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_abc399_f",
+      "category": "coding",
+      "passed": true,
+      "turns": 1,
+      "tokens": 21745,
+      "finish": "stop",
+      "wall_s": 70.17,
+      "detail": {
+        "passed": true,
+        "n_tests": 43,
+        "detail": "pass"
+      }
+    },
+    {
+      "id": "coding/lcb_abc400_e",
+      "category": "coding",
+      "passed": true,
+      "turns": 1,
+      "tokens": 13208,
+      "finish": "stop",
+      "wall_s": 42.94,
+      "detail": {
+        "passed": true,
+        "n_tests": 5,
+        "detail": "pass"
+      }
+    },
+    {
+      "id": "coding/lcb_abc400_g",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 111.39,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_arc190_a",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 107.77,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_arc190_c",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 112.17,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_arc190_d",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 107.04,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_arc191_c",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 15147,
+      "finish": "stop",
+      "wall_s": 49.19,
+      "detail": {
+        "passed": false,
+        "n_tests": 1,
+        "detail": "{'output': '4 9\\n17 256\\n2 1\\n56 3025', 'inputs': '4\\n3\\n16\\n1\\n55', 'expected': '2 7\\n11 68\\n20250126 1\\n33 662', 'error_code': -2, 'error_message': 'Wrong answer at output_line_idx=0: 4 9 != 2 7'}"
+      }
+    },
+    {
+      "id": "coding/lcb_arc191_d",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 110.01,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_arc192_b",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 23421,
+      "finish": "stop",
+      "wall_s": 77.08,
+      "detail": {
+        "passed": false,
+        "n_tests": 21,
+        "detail": "{'output': 'Fennec\\n', 'inputs': '10\\n7 16 3 3 9 8 16 12 8 3', 'expected': 'Snuke\\n', 'error_code': -2, 'error_message': 'Wrong answer at output_line_idx=0: Fennec != Snuke'}"
+      }
+    },
+    {
+      "id": "coding/lcb_arc192_d",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 106.5,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_arc192_e",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 107.62,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_arc193_a",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 107.79,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_arc193_b",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 110.26,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_arc193_d",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 109.09,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "coding/lcb_arc194_b",
+      "category": "coding",
+      "passed": true,
+      "turns": 1,
+      "tokens": 31815,
+      "finish": "stop",
+      "wall_s": 105.55,
+      "detail": {
+        "passed": true,
+        "n_tests": 43,
+        "detail": "pass"
+      }
+    },
+    {
+      "id": "coding/lcb_arc194_c",
+      "category": "coding",
+      "passed": false,
+      "turns": 1,
+      "tokens": 32768,
+      "finish": "length",
+      "wall_s": 109.51,
+      "detail": {
+        "reason": "truncated or empty answer"
+      }
+    },
+    {
+      "id": "agent/access-review",
+      "category": "agent",
+      "passed": true,
+      "turns": 8,
+      "tokens": 902,
+      "finish": "stop",
+      "wall_s": 4.4,
+      "detail": {
+        "checks": [
+          {
+            "desc": "3 grants remain",
+            "passed": true
+          },
+          {
+            "desc": "only u1,u5 remain",
+            "passed": true
+          },
+          {
+            "desc": "SoD approve removed",
+            "passed": true
+          }
+        ],
+        "submitted": "5"
+      }
+    },
+    {
+      "id": "agent/booking-conflict",
+      "category": "agent",
+      "passed": true,
+      "turns": 8,
+      "tokens": 1191,
+      "finish": "stop",
+      "wall_s": 5.25,
+      "detail": {
+        "checks": [
+          {
+            "desc": "3 cancelled",
+            "passed": true
+          },
+          {
+            "desc": "booking 2 wins R1 (priority 5)",
+            "passed": true
+          },
+          {
+            "desc": "booking 4 wins R2 tie (lower id)",
+            "passed": true
+          }
+        ],
+        "submitted": "3"
+      }
+    },
+    {
+      "id": "agent/grade-policy",
+      "category": "agent",
+      "passed": true,
+      "turns": 7,
+      "tokens": 957,
+      "finish": "stop",
+      "wall_s": 4.31,
+      "detail": {
+        "checks": [
+          {
+            "desc": "3 students",
+            "passed": true
+          },
+          {
+            "desc": "s1 final ~76.0",
+            "passed": true
+          }
+        ],
+        "submitted": "76.27"
+      }
+    },
+    {
+      "id": "agent/inventory-reconcile",
+      "category": "agent",
+      "passed": true,
+      "turns": 6,
+      "tokens": 891,
+      "finish": "stop",
+      "wall_s": 3.86,
+      "detail": {
+        "checks": [
+          {
+            "desc": "exactly 3 SKUs mismatched",
+            "passed": true
+          },
+          {
+            "desc": "adjustment schema",
+            "passed": true
+          },
+          {
+            "desc": "correct mismatched SKUs",
+            "passed": true
+          }
+        ],
+        "submitted": "665.00"
+      }
+    },
+    {
+      "id": "agent/invoice-matching",
+      "category": "agent",
+      "passed": true,
+      "turns": 6,
+      "tokens": 1859,
+      "finish": "stop",
+      "wall_s": 7.05,
+      "detail": {
+        "checks": [
+          {
+            "desc": "one matched row per invoice",
+            "passed": true
+          },
+          {
+            "desc": "INV3 full (1200+800)",
+            "passed": true
+          },
+          {
+            "desc": "INV4 unmatched",
+            "passed": true
+          },
+          {
+            "desc": "INV2 full (500*1.08=540)",
+            "passed": true
+          }
+        ],
+        "submitted": "750.00"
+      }
+    },
+    {
+      "id": "agent/ledger-balancing",
+      "category": "agent",
+      "passed": true,
+      "turns": 9,
+      "tokens": 1520,
+      "finish": "stop",
+      "wall_s": 6.38,
+      "detail": {
+        "checks": [
+          {
+            "desc": "ledger balances",
+            "passed": true
+          },
+          {
+            "desc": "entry 8 credit corrected to 1300",
+            "passed": true
+          },
+          {
+            "desc": "4 accounts",
+            "passed": true
+          }
+        ],
+        "submitted": "1600"
+      }
+    },
+    {
+      "id": "agent/order-pipeline",
+      "category": "agent",
+      "passed": true,
+      "turns": 6,
+      "tokens": 891,
+      "finish": "stop",
+      "wall_s": 3.8,
+      "detail": {
+        "checks": [
+          {
+            "desc": "valid statuses",
+            "passed": true
+          },
+          {
+            "desc": "order 2 cancelled",
+            "passed": true
+          },
+          {
+            "desc": "order 5 refunded",
+            "passed": true
+          },
+          {
+            "desc": "order 3 stays pending",
+            "passed": true
+          }
+        ],
+        "submitted": "510"
+      }
+    },
+    {
+      "id": "agent/payroll-audit",
+      "category": "agent",
+      "passed": true,
+      "turns": 8,
+      "tokens": 1740,
+      "finish": "stop",
+      "wall_s": 6.53,
+      "detail": {
+        "checks": [
+          {
+            "desc": "duplicates removed (8->6)",
+            "passed": true
+          },
+          {
+            "desc": "one payroll row per employee",
+            "passed": true
+          },
+          {
+            "desc": "no duplicate emp/week",
+            "passed": true
+          }
+        ],
+        "submitted": "7540.00"
+      }
+    },
+    {
+      "id": "agent/sensor-calibration",
+      "category": "agent",
+      "passed": true,
+      "turns": 7,
+      "tokens": 1359,
+      "finish": "stop",
+      "wall_s": 5.33,
+      "detail": {
+        "checks": [
+          {
+            "desc": "3 faulty deleted",
+            "passed": true
+          },
+          {
+            "desc": "no faulty remain",
+            "passed": true
+          },
+          {
+            "desc": "s3 fully removed -> 2 sensors",
+            "passed": true
+          }
+        ],
+        "submitted": "16.6"
+      }
+    },
+    {
+      "id": "agent/ticket-sla",
+      "category": "agent",
+      "passed": true,
+      "turns": 6,
+      "tokens": 1053,
+      "finish": "stop",
+      "wall_s": 4.26,
+      "detail": {
+        "checks": [
+          {
+            "desc": "all tickets flagged",
+            "passed": true
+          },
+          {
+            "desc": "ticket 5 escalated",
+            "passed": true
+          },
+          {
+            "desc": "ticket 6 resolved in 50h < 72h",
+            "passed": true
+          }
+        ],
+        "submitted": "2"
+      }
+    },
+    {
+      "id": "terminal/cancel-async-tasks",
+      "category": "terminal",
+      "passed": true,
+      "turns": 24,
+      "tokens": 47096,
+      "finish": "stop",
+      "wall_s": 248.5,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "......                                                                   [100%]\n6 passed in 13.72s\n"
+      }
+    },
+    {
+      "id": "terminal/constraints-scheduling",
+      "category": "terminal",
+      "passed": true,
+      "turns": 14,
+      "tokens": 12038,
+      "finish": "stop",
+      "wall_s": 282.13,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "...                                                                      [100%]\n3 passed in 0.42s\n"
+      }
+    },
+    {
+      "id": "terminal/db-wal-recovery",
+      "category": "terminal",
+      "passed": true,
+      "turns": 23,
+      "tokens": 20952,
+      "finish": "stop",
+      "wall_s": 81.33,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": ".......                                                                  [100%]\n7 passed in 0.01s\n"
+      }
+    },
+    {
+      "id": "terminal/distribution-search",
+      "category": "terminal",
+      "passed": true,
+      "turns": 16,
+      "tokens": 28122,
+      "finish": "stop",
+      "wall_s": 127.08,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "....                                                                     [100%]\n4 passed in 0.05s\n"
+      }
+    },
+    {
+      "id": "terminal/git-leak-recovery",
+      "category": "terminal",
+      "passed": true,
+      "turns": 8,
+      "tokens": 2521,
+      "finish": "stop",
+      "wall_s": 10.2,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": ".....                                                                    [100%]\n=============================== warnings summary ===============================\n_tests/test_outputs.py:101\n  /tmp/q38q_sandbox/q38q_hf2iwasm/_tests/test_outputs.py:101: SyntaxWarning: invalid escape sequence '\\.'\n    \"find /app/repo -type f -not -path '*/\\.*' \"\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n5 passed, 1 warning in 0.02s\n"
+      }
+    },
+    {
+      "id": "terminal/large-scale-text-editing",
+      "category": "terminal",
+      "passed": false,
+      "turns": 24,
+      "tokens": 22357,
+      "finish": "stop",
+      "wall_s": 980.46,
+      "detail": {
+        "passed": false,
+        "rc": 1,
+        "output": "F\n=================================== FAILURES ===================================\n___________________________ test_apply_macros_exists ___________________________\n\n    def test_apply_macros_exists():\n        \"\"\"Ensure the Vim macros script is present at /app/apply_macros.vim.\"\"\"\n>       assert APPLY_SCRIPT.exists(), f\"Missing macro script: {APPLY_SCRIPT}\"\nE       AssertionError: Missing macro script: /app/apply_macros.vim\nE       assert False\nE        +  where False = exists()\nE        +    where exists = PosixPath('/app/apply_macros.vim').exists\n\n_tests/test_outputs.py:125: AssertionError\n=========================== short test summary info ============================\nFAILED _tests/test_outputs.py::test_apply_macros_exists - AssertionError: Mis...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 0.03s\n"
+      }
+    },
+    {
+      "id": "terminal/largest-eigenval",
+      "category": "terminal",
+      "passed": false,
+      "turns": 3,
+      "tokens": 23599,
+      "finish": "length",
+      "wall_s": 80.69,
+      "detail": {
+        "passed": false,
+        "rc": 1,
+        "output": "......................F\n=================================== FAILURES ===================================\n_______________________________ test_speedup[6] ________________________________\n\nsize = 6\n\n    @pytest.mark.parametrize(\"size\", MAT_SIZES)\n    def test_speedup(size):\n        \"\"\"Make sure new implementation is faster than reference.\"\"\"\n        _np_random_seed(0)\n        matrices = [\n            _np_random_normal(size=(size, size)).astype(np.float64) for _ in range(N)\n        ]\n    \n        with ProcessPoolExecutor(max_workers=1) as executor:\n            ref_future = executor.submit(\n                _time_function_isolated,\n                ref_solution,\n                matrices,\n            )\n            ref_dts = ref_future.result(timeout=30)\n            ref_dt = np.median(ref_dts).item() if ref_dts else float(\"inf\")\n            print(f\"Median time for {size}x{size} (ref): {ref_dt:.6f} seconds\")\n    \n            candidate_future = executor.submit(\n                _time_function_isolated,\n                find_dominant_eigenvalue_and_eigenvector,\n                matrices,\n            )\n            dts = candidate_future.result(timeout=30)\n            dt = np.median(dts).item() if dts else float(\"inf\")\n            print(f\"Median time for {size}x{size}: {dt:.6f} seconds\")\n    \n>       assert dt < ref_dt, f\"{dt:.6f} seconds/call > {ref_dt:.6f} seconds/call\"\nE       AssertionError: 0.000017 seconds/call > 0.000017 seconds/call\nE       assert 1.6767531633377075e-05 < 1.6687437891960144e-05\n\n_tests/test_outputs.py:111: AssertionError\n----------------------------- Captured stdout call -----------------------------\nMedian time for 6x6 (ref): 0.000017 seconds\nMedian time for 6x6: 0.000017 seconds\n=========================== short test summary info ============================\nFAILED _tests/test_outputs.py::test_speedup[6] - AssertionError: 0.000017 sec...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 22 passed in 0.15s\n"
+      }
+    },
+    {
+      "id": "terminal/llm-inference-batching-scheduler",
+      "category": "terminal",
+      "passed": false,
+      "turns": 24,
+      "tokens": 57100,
+      "finish": "stop",
+      "wall_s": 1216.84,
+      "detail": {
+        "passed": false,
+        "rc": 1,
+        "output": ".....F\n=================================== FAILURES ===================================\n_________________________ test_performance_thresholds __________________________\n\n    def test_performance_thresholds() -> None:\n        \"\"\"Test solution meets performance thresholds described in task.yaml.\n    \n        **Performance Thresholds:**\n        - Bucket 1: cost \u2264 3.0e11, pad_ratio \u2264 0.055, p95_latency \u2264 2.1e6 ms,\n          sequential_timecost \u2264 2.7e8 ms\n        - Bucket 2: cost \u2264 4.8e10, pad_ratio \u2264 0.15, p95_latency \u2264 2.1e5 ms,\n          sequential_timecost \u2264 3.2e7 ms\n    \n        **Optimization Verification:**\n        - Global shape constraint: \u2264 8 unique shapes across all buckets\n    \n        \"\"\"\n    \n        req1_path = \"/app/task_file/input_data/requests_bucket_1.jsonl\"\n        plan1_path = \"/app/task_file/output_data/plan_b1.jsonl\"\n        m_b1 = _plan_metrics(req1_path, plan1_path)\n    \n        req2_path = \"/app/task_file/input_data/requests_bucket_2.jsonl\"\n        plan2_path = \"/app/task_file/output_data/plan_b2.jsonl\"\n        m_b2 = _plan_metrics(req2_path, plan2_path)\n    \n        # Validate against tight absolute performance thresholds\n        # Bucket 1\n>       assert m_b1[\"cost\"] <= 3.0e11, f\"bucket1 cost {m_b1['cost']} > 3.0e11\"\nE       AssertionError: bucket1 cost 2483023679002.0 > 3.0e11\nE       assert 2483023679002.0 <= 300000000000.0\n\n_tests/test_outputs.py:322: AssertionError\n=========================== short test summary info ============================\nFAILED _tests/test_outputs.py::test_performance_thresholds - AssertionError: ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 5 passed in 0.06s\n"
+      }
+    },
+    {
+      "id": "terminal/log-summary-date-ranges",
+      "category": "terminal",
+      "passed": true,
+      "turns": 13,
+      "tokens": 5001,
+      "finish": "stop",
+      "wall_s": 21.23,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "..                                                                       [100%]\n2 passed in 0.01s\n"
+      }
+    },
+    {
+      "id": "terminal/multi-source-data-merger",
+      "category": "terminal",
+      "passed": true,
+      "turns": 11,
+      "tokens": 7204,
+      "finish": "stop",
+      "wall_s": 29.4,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "...                                                                      [100%]\n3 passed in 0.26s\n"
+      }
+    },
+    {
+      "id": "terminal/openssl-selfsigned-cert",
+      "category": "terminal",
+      "passed": true,
+      "turns": 20,
+      "tokens": 17928,
+      "finish": "stop",
+      "wall_s": 67.98,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "......                                                                   [100%]\n6 passed in 0.18s\n"
+      }
+    },
+    {
+      "id": "terminal/regex-log",
+      "category": "terminal",
+      "passed": true,
+      "turns": 13,
+      "tokens": 30801,
+      "finish": "stop",
+      "wall_s": 109.32,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": ".                                                                        [100%]\n1 passed in 0.00s\n"
+      }
+    },
+    {
+      "id": "terminal/sparql-university",
+      "category": "terminal",
+      "passed": true,
+      "turns": 18,
+      "tokens": 17072,
+      "finish": "stop",
+      "wall_s": 70.16,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "eave_whitespace'\n    Param(\"part\", PathPrimary) + Optional(Param(\"mod\", PathMod.leaveWhitespace())),\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:545: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    Collection.setParseAction(expandCollection)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:549: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    CollectionPath.setParseAction(expandCollection)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:576: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    BlankNodePropertyList.setParseAction(expandBNodeTriples)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:582: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    BlankNodePropertyListPath.setParseAction(expandBNodeTriples)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:592: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    TriplesSameSubject.setParseAction(expandTriples)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:632: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    TriplesSameSubjectPath.setParseAction(expandTriples)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:657: PyparsingDeprecationWarning: 'delimitedList' deprecated - use 'DelimitedList'\n    ExpressionList = NIL | Group(Suppress(\"(\") + delimitedList(Expression) + Suppress(\")\"))\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:1018: PyparsingDeprecationWarning: 'delimitedList' deprecated - use 'DelimitedList'\n    + delimitedList(ParamList(\"expr\", Expression))\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n_tests/test_outputs.py::test_sparql_query_results\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:1553: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'\n    return Query.parseString(q, parseAll=True)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n_tests/test_outputs.py::test_sparql_query_results\n  /opt/venv/lib/python3.12/site-packages/pyparsing/util.py:466: PyparsingDeprecationWarning: 'parseAll' argument is deprecated, use 'parse_all'\n    return fn(self, *args, **kwargs)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n3 passed, 581 warnings in 0.35s\n"
+      }
+    },
+    {
+      "id": "terminal/sqlite-db-truncate",
+      "category": "terminal",
+      "passed": true,
+      "turns": 22,
+      "tokens": 40422,
+      "finish": "stop",
+      "wall_s": 166.35,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": ".                                                                        [100%]\n1 passed in 0.00s\n"
+      }
+    },
+    {
+      "id": "terminal/write-compressor",
+      "category": "terminal",
+      "passed": false,
+      "turns": 2,
+      "tokens": 16498,
+      "finish": "length",
+      "wall_s": 58.49,
+      "detail": {
+        "passed": false,
+        "rc": 1,
+        "output": "F\n=================================== FAILURES ===================================\n_________________________ test_compressed_file_exists __________________________\n\n    def test_compressed_file_exists():\n        \"\"\"Test that the compressed file was created.\"\"\"\n        setup()\n        compressed_path = Path(\"/app/data.comp\")\n>       assert compressed_path.exists(), f\"File {compressed_path} does not exist\"\nE       AssertionError: File /app/data.comp does not exist\nE       assert False\nE        +  where False = exists()\nE        +    where exists = PosixPath('/app/data.comp').exists\n\n_tests/test_outputs.py:22: AssertionError\n=========================== short test summary info ============================\nFAILED _tests/test_outputs.py::test_compressed_file_exists - AssertionError: ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 0.05s\n"
+      }
+    },
+    {
+      "id": "jobbench/abc-classification",
+      "category": "jobbench",
+      "passed": true,
+      "turns": 7,
+      "tokens": 2328,
+      "finish": "stop",
+      "wall_s": 23.72,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+      }
+    },
+    {
+      "id": "jobbench/bank-reconciliation",
+      "category": "jobbench",
+      "passed": true,
+      "turns": 4,
+      "tokens": 1782,
+      "finish": "stop",
+      "wall_s": 6.84,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+      }
+    },
+    {
+      "id": "jobbench/campaign-roi",
+      "category": "jobbench",
+      "passed": true,
+      "turns": 5,
+      "tokens": 1433,
+      "finish": "stop",
+      "wall_s": 5.66,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+      }
+    },
+    {
+      "id": "jobbench/commission-payout",
+      "category": "jobbench",
+      "passed": true,
+      "turns": 3,
+      "tokens": 1432,
+      "finish": "stop",
+      "wall_s": 5.3,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+      }
+    },
+    {
+      "id": "jobbench/coverage-roster",
+      "category": "jobbench",
+      "passed": true,
+      "turns": 5,
+      "tokens": 2730,
+      "finish": "stop",
+      "wall_s": 10.23,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+      }
+    },
+    {
+      "id": "jobbench/duplicate-audit",
+      "category": "jobbench",
+      "passed": true,
+      "turns": 6,
+      "tokens": 2474,
+      "finish": "stop",
+      "wall_s": 9.65,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+      }
+    },
+    {
+      "id": "jobbench/portfolio-metrics",
+      "category": "jobbench",
+      "passed": true,
+      "turns": 7,
+      "tokens": 1474,
+      "finish": "stop",
+      "wall_s": 7.45,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+      }
+    },
+    {
+      "id": "jobbench/workforce-analytics",
+      "category": "jobbench",
+      "passed": true,
+      "turns": 6,
+      "tokens": 1656,
+      "finish": "stop",
+      "wall_s": 7.12,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+      }
+    },
+    {
+      "id": "swe/backoff",
+      "category": "swe",
+      "passed": true,
+      "turns": 10,
+      "tokens": 4790,
+      "finish": "stop",
+      "wall_s": 139.52,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+      }
+    },
+    {
+      "id": "swe/confkit",
+      "category": "swe",
+      "passed": true,
+      "turns": 18,
+      "tokens": 11139,
+      "finish": "stop",
+      "wall_s": 46.91,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+      }
+    },
+    {
+      "id": "swe/csvlens",
+      "category": "swe",
+      "passed": true,
+      "turns": 9,
+      "tokens": 3787,
+      "finish": "stop",
+      "wall_s": 14.86,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "..........                                                               [100%]\n10 passed in 0.05s\n"
+      }
+    },
+    {
+      "id": "swe/dayshift",
+      "category": "swe",
+      "passed": true,
+      "turns": 24,
+      "tokens": 25392,
+      "finish": "stop",
+      "wall_s": 215.4,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "...........                                                              [100%]\n11 passed in 0.06s\n"
+      }
+    },
+    {
+      "id": "swe/dedup",
+      "category": "swe",
+      "passed": true,
+      "turns": 18,
+      "tokens": 5544,
+      "finish": "stop",
+      "wall_s": 24.48,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "...........                                                              [100%]\n11 passed in 0.30s\n"
+      }
+    },
+    {
+      "id": "swe/logparse",
+      "category": "swe",
+      "passed": true,
+      "turns": 22,
+      "tokens": 7704,
+      "finish": "stop",
+      "wall_s": 33.08,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "..........                                                               [100%]\n10 passed in 0.09s\n"
+      }
+    },
+    {
+      "id": "swe/pagekit",
+      "category": "swe",
+      "passed": true,
+      "turns": 7,
+      "tokens": 2983,
+      "finish": "stop",
+      "wall_s": 11.51,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "...........                                                              [100%]\n11 passed in 0.02s\n"
+      }
+    },
+    {
+      "id": "swe/pricecalc",
+      "category": "swe",
+      "passed": true,
+      "turns": 15,
+      "tokens": 10961,
+      "finish": "stop",
+      "wall_s": 42.26,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "...........                                                              [100%]\n11 passed in 0.08s\n"
+      }
+    },
+    {
+      "id": "swe/renderkit",
+      "category": "swe",
+      "passed": true,
+      "turns": 14,
+      "tokens": 6624,
+      "finish": "stop",
+      "wall_s": 25.98,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+      }
+    },
+    {
+      "id": "swe/semverkit",
+      "category": "swe",
+      "passed": true,
+      "turns": 12,
+      "tokens": 5438,
+      "finish": "stop",
+      "wall_s": 21.59,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+      }
+    },
+    {
+      "id": "swe/tablefmt",
+      "category": "swe",
+      "passed": true,
+      "turns": 12,
+      "tokens": 4641,
+      "finish": "stop",
+      "wall_s": 18.37,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+      }
+    },
+    {
+      "id": "swe/ttlcache",
+      "category": "swe",
+      "passed": true,
+      "turns": 20,
+      "tokens": 8089,
+      "finish": "stop",
+      "wall_s": 152.01,
+      "detail": {
+        "passed": true,
+        "rc": 0,
+        "output": "...........                                                              [100%]\n11 passed in 0.02s\n"
+      }
+    }
+  ],
+  "results_by_seed": {
+    "0": [
+      {
+        "id": "math/aime_2025_1",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 1079,
+        "finish": "stop",
+        "wall_s": 7.63,
+        "detail": {
+          "passed": true,
+          "pred": "70"
+        }
+      },
+      {
+        "id": "math/aime_2025_10",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 16420,
+        "finish": "stop",
+        "wall_s": 59.6,
+        "detail": {
+          "passed": true,
+          "pred": "81"
+        }
+      },
+      {
+        "id": "math/aime_2025_11",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 26197,
+        "finish": "stop",
+        "wall_s": 90.49,
+        "detail": {
+          "passed": true,
+          "pred": "259"
+        }
+      },
+      {
+        "id": "math/aime_2025_12",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 19593,
+        "finish": "stop",
+        "wall_s": 68.63,
+        "detail": {
+          "passed": true,
+          "pred": "510"
+        }
+      },
+      {
+        "id": "math/aime_2025_13",
+        "category": "math",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 119.38,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "math/aime_2025_14",
+        "category": "math",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 110.86,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "math/aime_2025_15",
+        "category": "math",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 115.67,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "math/aime_2025_2",
+        "category": "math",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 113.49,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "math/aime_2025_3",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 2466,
+        "finish": "stop",
+        "wall_s": 8.82,
+        "detail": {
+          "passed": true,
+          "pred": "16"
+        }
+      },
+      {
+        "id": "math/aime_2025_4",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 1370,
+        "finish": "stop",
+        "wall_s": 5.28,
+        "detail": {
+          "passed": true,
+          "pred": "117"
+        }
+      },
+      {
+        "id": "math/aime_2025_5",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 4279,
+        "finish": "stop",
+        "wall_s": 15.7,
+        "detail": {
+          "passed": true,
+          "pred": "279"
+        }
+      },
+      {
+        "id": "math/aime_2025_6",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 4780,
+        "finish": "stop",
+        "wall_s": 17.54,
+        "detail": {
+          "passed": true,
+          "pred": "504"
+        }
+      },
+      {
+        "id": "math/aime_2025_7",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 15130,
+        "finish": "stop",
+        "wall_s": 57.33,
+        "detail": {
+          "passed": true,
+          "pred": "821"
+        }
+      },
+      {
+        "id": "math/aime_2025_8",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 2469,
+        "finish": "stop",
+        "wall_s": 8.41,
+        "detail": {
+          "passed": true,
+          "pred": "77"
+        }
+      },
+      {
+        "id": "math/aime_2025_9",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 29966,
+        "finish": "stop",
+        "wall_s": 105.62,
+        "detail": {
+          "passed": true,
+          "pred": "62"
+        }
+      },
+      {
+        "id": "math/aime_2026_1",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 1325,
+        "finish": "stop",
+        "wall_s": 4.83,
+        "detail": {
+          "passed": true,
+          "pred": "277"
+        }
+      },
+      {
+        "id": "math/aime_2026_10",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 27367,
+        "finish": "stop",
+        "wall_s": 96.68,
+        "detail": {
+          "passed": true,
+          "pred": "156"
+        }
+      },
+      {
+        "id": "math/aime_2026_11",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 26141,
+        "finish": "stop",
+        "wall_s": 93.17,
+        "detail": {
+          "passed": true,
+          "pred": "896"
+        }
+      },
+      {
+        "id": "math/aime_2026_12",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 21528,
+        "finish": "stop",
+        "wall_s": 75.81,
+        "detail": {
+          "passed": true,
+          "pred": "161"
+        }
+      },
+      {
+        "id": "math/aime_2026_13",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 10063,
+        "finish": "stop",
+        "wall_s": 34.7,
+        "detail": {
+          "passed": true,
+          "pred": "39"
+        }
+      },
+      {
+        "id": "math/aime_2026_14",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 20775,
+        "finish": "stop",
+        "wall_s": 74.55,
+        "detail": {
+          "passed": true,
+          "pred": "681"
+        }
+      },
+      {
+        "id": "math/aime_2026_15",
+        "category": "math",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 120.57,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "math/aime_2026_2",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 4730,
+        "finish": "stop",
+        "wall_s": 16.91,
+        "detail": {
+          "passed": true,
+          "pred": "62"
+        }
+      },
+      {
+        "id": "math/aime_2026_3",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 2581,
+        "finish": "stop",
+        "wall_s": 9.64,
+        "detail": {
+          "passed": true,
+          "pred": "79"
+        }
+      },
+      {
+        "id": "math/aime_2026_4",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 10810,
+        "finish": "stop",
+        "wall_s": 39.85,
+        "detail": {
+          "passed": true,
+          "pred": "70"
+        }
+      },
+      {
+        "id": "math/aime_2026_5",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 4609,
+        "finish": "stop",
+        "wall_s": 17.16,
+        "detail": {
+          "passed": true,
+          "pred": "65"
+        }
+      },
+      {
+        "id": "math/aime_2026_6",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 4079,
+        "finish": "stop",
+        "wall_s": 14.68,
+        "detail": {
+          "passed": true,
+          "pred": "441"
+        }
+      },
+      {
+        "id": "math/aime_2026_7",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 4637,
+        "finish": "stop",
+        "wall_s": 16.46,
+        "detail": {
+          "passed": true,
+          "pred": "396"
+        }
+      },
+      {
+        "id": "math/aime_2026_8",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 5146,
+        "finish": "stop",
+        "wall_s": 18.09,
+        "detail": {
+          "passed": true,
+          "pred": "244"
+        }
+      },
+      {
+        "id": "math/aime_2026_9",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 14270,
+        "finish": "stop",
+        "wall_s": 53.87,
+        "detail": {
+          "passed": true,
+          "pred": "29"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_1",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 1453,
+        "finish": "stop",
+        "wall_s": 5.64,
+        "detail": {
+          "passed": true,
+          "pred": "103"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_10",
+        "category": "math",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 114.32,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_11",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 16730,
+        "finish": "stop",
+        "wall_s": 59.62,
+        "detail": {
+          "passed": true,
+          "pred": "56"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_12",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 7054,
+        "finish": "stop",
+        "wall_s": 27.18,
+        "detail": {
+          "passed": true,
+          "pred": "29"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_13",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 22810,
+        "finish": "stop",
+        "wall_s": 85.78,
+        "detail": {
+          "passed": true,
+          "pred": "105"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_14",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 24799,
+        "finish": "stop",
+        "wall_s": 88.85,
+        "detail": {
+          "passed": true,
+          "pred": "2304"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_15",
+        "category": "math",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 117.98,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_2",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 2205,
+        "finish": "stop",
+        "wall_s": 7.79,
+        "detail": {
+          "passed": true,
+          "pred": "3375"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_3",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 12664,
+        "finish": "stop",
+        "wall_s": 45.39,
+        "detail": {
+          "passed": true,
+          "pred": "\\frac{1}{576}"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_4",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 8094,
+        "finish": "stop",
+        "wall_s": 27.83,
+        "detail": {
+          "passed": true,
+          "pred": "-984"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_5",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 6807,
+        "finish": "stop",
+        "wall_s": 24.99,
+        "detail": {
+          "passed": true,
+          "pred": "890"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_6",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 13212,
+        "finish": "stop",
+        "wall_s": 47.33,
+        "detail": {
+          "passed": true,
+          "pred": "\\frac{1311}{2017}"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_7",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 18838,
+        "finish": "stop",
+        "wall_s": 63.13,
+        "detail": {
+          "passed": true,
+          "pred": "\\frac{9}{\\sqrt{23}}"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_8",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 16030,
+        "finish": "stop",
+        "wall_s": 53.32,
+        "detail": {
+          "passed": true,
+          "pred": "1-\\frac{2}{\\pi}"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_9",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 20837,
+        "finish": "stop",
+        "wall_s": 73.25,
+        "detail": {
+          "passed": true,
+          "pred": "1037"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_1",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 4587,
+        "finish": "stop",
+        "wall_s": 16.01,
+        "detail": {
+          "passed": true,
+          "pred": "3"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_10",
+        "category": "math",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 121.15,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_11",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 4657,
+        "finish": "stop",
+        "wall_s": 18.16,
+        "detail": {
+          "passed": true,
+          "pred": "79"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_12",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 1215,
+        "finish": "stop",
+        "wall_s": 4.81,
+        "detail": {
+          "passed": true,
+          "pred": "5"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_13",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 21267,
+        "finish": "stop",
+        "wall_s": 77.08,
+        "detail": {
+          "passed": true,
+          "pred": "36"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_14",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 6312,
+        "finish": "stop",
+        "wall_s": 21.59,
+        "detail": {
+          "passed": true,
+          "pred": "99774"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_15",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 23736,
+        "finish": "stop",
+        "wall_s": 85.15,
+        "detail": {
+          "passed": true,
+          "pred": "495"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_2",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 22920,
+        "finish": "stop",
+        "wall_s": 81.03,
+        "detail": {
+          "passed": true,
+          "pred": "12"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_3",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 7899,
+        "finish": "stop",
+        "wall_s": 30.02,
+        "detail": {
+          "passed": true,
+          "pred": "1296"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_4",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 11646,
+        "finish": "stop",
+        "wall_s": 41.61,
+        "detail": {
+          "passed": true,
+          "pred": "31"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_5",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 5464,
+        "finish": "stop",
+        "wall_s": 19.25,
+        "detail": {
+          "passed": true,
+          "pred": "21"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_6",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 14677,
+        "finish": "stop",
+        "wall_s": 54.86,
+        "detail": {
+          "passed": true,
+          "pred": "81920"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_7",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 20300,
+        "finish": "stop",
+        "wall_s": 70.02,
+        "detail": {
+          "passed": true,
+          "pred": "1305"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_8",
+        "category": "math",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 116.17,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_9",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 6061,
+        "finish": "stop",
+        "wall_s": 20.99,
+        "detail": {
+          "passed": true,
+          "pred": "\\frac{1}{91}"
+        }
+      },
+      {
+        "id": "coding/lcb_abc387_f",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 111.76,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc388_e",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 10416,
+        "finish": "stop",
+        "wall_s": 35.92,
+        "detail": {
+          "passed": true,
+          "n_tests": 43,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc388_f",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 111.02,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc388_g",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 107.6,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc389_e",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 107.33,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc389_f",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 108.33,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc389_g",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 108.04,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc390_e",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 32158,
+        "finish": "stop",
+        "wall_s": 108.05,
+        "detail": {
+          "passed": true,
+          "n_tests": 42,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc390_f",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 105.8,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc390_g",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 105.68,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc391_e",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 107.14,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc391_f",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 108.88,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc391_g",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 12323,
+        "finish": "stop",
+        "wall_s": 41.38,
+        "detail": {
+          "passed": true,
+          "n_tests": 43,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc392_f",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 106.37,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc392_g",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 108.24,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc393_d",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 3699,
+        "finish": "stop",
+        "wall_s": 12.68,
+        "detail": {
+          "passed": true,
+          "n_tests": 43,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc393_e",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 108.42,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc393_f",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 30297,
+        "finish": "stop",
+        "wall_s": 99.38,
+        "detail": {
+          "passed": true,
+          "n_tests": 42,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc394_e",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 107.86,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc394_f",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 108.74,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc394_g",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 108.79,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc395_e",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 106.75,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc395_f",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 18087,
+        "finish": "stop",
+        "wall_s": 59.83,
+        "detail": {
+          "passed": true,
+          "n_tests": 44,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc396_e",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 107.53,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc396_f",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 18205,
+        "finish": "stop",
+        "wall_s": 63.35,
+        "detail": {
+          "passed": true,
+          "n_tests": 43,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc396_g",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 106.83,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc397_d",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 14756,
+        "finish": "stop",
+        "wall_s": 48.25,
+        "detail": {
+          "passed": false,
+          "n_tests": 42,
+          "detail": "{'output': '-1\\n', 'inputs': '27', 'expected': '3 0\\n', 'error_code': -2, 'error_message': 'Wrong answer at output_line_idx=0: -1 != 3 0'}"
+        }
+      },
+      {
+        "id": "coding/lcb_abc397_e",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 109.38,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc397_f",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 108.75,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc397_g",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 107.51,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc398_d",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 9108,
+        "finish": "stop",
+        "wall_s": 30.42,
+        "detail": {
+          "passed": false,
+          "n_tests": 1,
+          "detail": "{'error': 'AttributeError(\"\\'_io.StringIO\\' object has no attribute \\'buffer\\'\")', 'error_code': -4, 'error_message': 'Runtime Error', 'inputs': '6 -2 1\\nNNEEWS', 'expected': '001010'}"
+        }
+      },
+      {
+        "id": "coding/lcb_abc398_f",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 20268,
+        "finish": "stop",
+        "wall_s": 67.2,
+        "detail": {
+          "passed": false,
+          "n_tests": 1,
+          "detail": "{'error': 'AttributeError(\"\\'_io.StringIO\\' object has no attribute \\'buffer\\'\")', 'error_code': -4, 'error_message': 'Runtime Error', 'inputs': 'ABC', 'expected': 'ABCBA'}"
+        }
+      },
+      {
+        "id": "coding/lcb_abc398_g",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 109.89,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc399_e",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 111.49,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc399_f",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 21745,
+        "finish": "stop",
+        "wall_s": 70.17,
+        "detail": {
+          "passed": true,
+          "n_tests": 43,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc400_e",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 13208,
+        "finish": "stop",
+        "wall_s": 42.94,
+        "detail": {
+          "passed": true,
+          "n_tests": 5,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc400_g",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 111.39,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_arc190_a",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 107.77,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_arc190_c",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 112.17,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_arc190_d",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 107.04,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_arc191_c",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 15147,
+        "finish": "stop",
+        "wall_s": 49.19,
+        "detail": {
+          "passed": false,
+          "n_tests": 1,
+          "detail": "{'output': '4 9\\n17 256\\n2 1\\n56 3025', 'inputs': '4\\n3\\n16\\n1\\n55', 'expected': '2 7\\n11 68\\n20250126 1\\n33 662', 'error_code': -2, 'error_message': 'Wrong answer at output_line_idx=0: 4 9 != 2 7'}"
+        }
+      },
+      {
+        "id": "coding/lcb_arc191_d",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 110.01,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_arc192_b",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 23421,
+        "finish": "stop",
+        "wall_s": 77.08,
+        "detail": {
+          "passed": false,
+          "n_tests": 21,
+          "detail": "{'output': 'Fennec\\n', 'inputs': '10\\n7 16 3 3 9 8 16 12 8 3', 'expected': 'Snuke\\n', 'error_code': -2, 'error_message': 'Wrong answer at output_line_idx=0: Fennec != Snuke'}"
+        }
+      },
+      {
+        "id": "coding/lcb_arc192_d",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 106.5,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_arc192_e",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 107.62,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_arc193_a",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 107.79,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_arc193_b",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 110.26,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_arc193_d",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 109.09,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_arc194_b",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 31815,
+        "finish": "stop",
+        "wall_s": 105.55,
+        "detail": {
+          "passed": true,
+          "n_tests": 43,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_arc194_c",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 109.51,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "agent/access-review",
+        "category": "agent",
+        "passed": true,
+        "turns": 8,
+        "tokens": 902,
+        "finish": "stop",
+        "wall_s": 4.4,
+        "detail": {
+          "checks": [
+            {
+              "desc": "3 grants remain",
+              "passed": true
+            },
+            {
+              "desc": "only u1,u5 remain",
+              "passed": true
+            },
+            {
+              "desc": "SoD approve removed",
+              "passed": true
+            }
+          ],
+          "submitted": "5"
+        }
+      },
+      {
+        "id": "agent/booking-conflict",
+        "category": "agent",
+        "passed": true,
+        "turns": 8,
+        "tokens": 1191,
+        "finish": "stop",
+        "wall_s": 5.25,
+        "detail": {
+          "checks": [
+            {
+              "desc": "3 cancelled",
+              "passed": true
+            },
+            {
+              "desc": "booking 2 wins R1 (priority 5)",
+              "passed": true
+            },
+            {
+              "desc": "booking 4 wins R2 tie (lower id)",
+              "passed": true
+            }
+          ],
+          "submitted": "3"
+        }
+      },
+      {
+        "id": "agent/grade-policy",
+        "category": "agent",
+        "passed": true,
+        "turns": 7,
+        "tokens": 957,
+        "finish": "stop",
+        "wall_s": 4.31,
+        "detail": {
+          "checks": [
+            {
+              "desc": "3 students",
+              "passed": true
+            },
+            {
+              "desc": "s1 final ~76.0",
+              "passed": true
+            }
+          ],
+          "submitted": "76.27"
+        }
+      },
+      {
+        "id": "agent/inventory-reconcile",
+        "category": "agent",
+        "passed": true,
+        "turns": 6,
+        "tokens": 891,
+        "finish": "stop",
+        "wall_s": 3.86,
+        "detail": {
+          "checks": [
+            {
+              "desc": "exactly 3 SKUs mismatched",
+              "passed": true
+            },
+            {
+              "desc": "adjustment schema",
+              "passed": true
+            },
+            {
+              "desc": "correct mismatched SKUs",
+              "passed": true
+            }
+          ],
+          "submitted": "665.00"
+        }
+      },
+      {
+        "id": "agent/invoice-matching",
+        "category": "agent",
+        "passed": true,
+        "turns": 6,
+        "tokens": 1859,
+        "finish": "stop",
+        "wall_s": 7.05,
+        "detail": {
+          "checks": [
+            {
+              "desc": "one matched row per invoice",
+              "passed": true
+            },
+            {
+              "desc": "INV3 full (1200+800)",
+              "passed": true
+            },
+            {
+              "desc": "INV4 unmatched",
+              "passed": true
+            },
+            {
+              "desc": "INV2 full (500*1.08=540)",
+              "passed": true
+            }
+          ],
+          "submitted": "750.00"
+        }
+      },
+      {
+        "id": "agent/ledger-balancing",
+        "category": "agent",
+        "passed": true,
+        "turns": 9,
+        "tokens": 1520,
+        "finish": "stop",
+        "wall_s": 6.38,
+        "detail": {
+          "checks": [
+            {
+              "desc": "ledger balances",
+              "passed": true
+            },
+            {
+              "desc": "entry 8 credit corrected to 1300",
+              "passed": true
+            },
+            {
+              "desc": "4 accounts",
+              "passed": true
+            }
+          ],
+          "submitted": "1600"
+        }
+      },
+      {
+        "id": "agent/order-pipeline",
+        "category": "agent",
+        "passed": true,
+        "turns": 6,
+        "tokens": 891,
+        "finish": "stop",
+        "wall_s": 3.8,
+        "detail": {
+          "checks": [
+            {
+              "desc": "valid statuses",
+              "passed": true
+            },
+            {
+              "desc": "order 2 cancelled",
+              "passed": true
+            },
+            {
+              "desc": "order 5 refunded",
+              "passed": true
+            },
+            {
+              "desc": "order 3 stays pending",
+              "passed": true
+            }
+          ],
+          "submitted": "510"
+        }
+      },
+      {
+        "id": "agent/payroll-audit",
+        "category": "agent",
+        "passed": true,
+        "turns": 8,
+        "tokens": 1740,
+        "finish": "stop",
+        "wall_s": 6.53,
+        "detail": {
+          "checks": [
+            {
+              "desc": "duplicates removed (8->6)",
+              "passed": true
+            },
+            {
+              "desc": "one payroll row per employee",
+              "passed": true
+            },
+            {
+              "desc": "no duplicate emp/week",
+              "passed": true
+            }
+          ],
+          "submitted": "7540.00"
+        }
+      },
+      {
+        "id": "agent/sensor-calibration",
+        "category": "agent",
+        "passed": true,
+        "turns": 7,
+        "tokens": 1359,
+        "finish": "stop",
+        "wall_s": 5.33,
+        "detail": {
+          "checks": [
+            {
+              "desc": "3 faulty deleted",
+              "passed": true
+            },
+            {
+              "desc": "no faulty remain",
+              "passed": true
+            },
+            {
+              "desc": "s3 fully removed -> 2 sensors",
+              "passed": true
+            }
+          ],
+          "submitted": "16.6"
+        }
+      },
+      {
+        "id": "agent/ticket-sla",
+        "category": "agent",
+        "passed": true,
+        "turns": 6,
+        "tokens": 1053,
+        "finish": "stop",
+        "wall_s": 4.26,
+        "detail": {
+          "checks": [
+            {
+              "desc": "all tickets flagged",
+              "passed": true
+            },
+            {
+              "desc": "ticket 5 escalated",
+              "passed": true
+            },
+            {
+              "desc": "ticket 6 resolved in 50h < 72h",
+              "passed": true
+            }
+          ],
+          "submitted": "2"
+        }
+      },
+      {
+        "id": "terminal/cancel-async-tasks",
+        "category": "terminal",
+        "passed": true,
+        "turns": 24,
+        "tokens": 47096,
+        "finish": "stop",
+        "wall_s": 248.5,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "......                                                                   [100%]\n6 passed in 13.72s\n"
+        }
+      },
+      {
+        "id": "terminal/constraints-scheduling",
+        "category": "terminal",
+        "passed": true,
+        "turns": 14,
+        "tokens": 12038,
+        "finish": "stop",
+        "wall_s": 282.13,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...                                                                      [100%]\n3 passed in 0.42s\n"
+        }
+      },
+      {
+        "id": "terminal/db-wal-recovery",
+        "category": "terminal",
+        "passed": true,
+        "turns": 23,
+        "tokens": 20952,
+        "finish": "stop",
+        "wall_s": 81.33,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".......                                                                  [100%]\n7 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "terminal/distribution-search",
+        "category": "terminal",
+        "passed": true,
+        "turns": 16,
+        "tokens": 28122,
+        "finish": "stop",
+        "wall_s": 127.08,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "....                                                                     [100%]\n4 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "terminal/git-leak-recovery",
+        "category": "terminal",
+        "passed": true,
+        "turns": 8,
+        "tokens": 2521,
+        "finish": "stop",
+        "wall_s": 10.2,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".....                                                                    [100%]\n=============================== warnings summary ===============================\n_tests/test_outputs.py:101\n  /tmp/q38q_sandbox/q38q_hf2iwasm/_tests/test_outputs.py:101: SyntaxWarning: invalid escape sequence '\\.'\n    \"find /app/repo -type f -not -path '*/\\.*' \"\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n5 passed, 1 warning in 0.02s\n"
+        }
+      },
+      {
+        "id": "terminal/large-scale-text-editing",
+        "category": "terminal",
+        "passed": false,
+        "turns": 24,
+        "tokens": 22357,
+        "finish": "stop",
+        "wall_s": 980.46,
+        "detail": {
+          "passed": false,
+          "rc": 1,
+          "output": "F\n=================================== FAILURES ===================================\n___________________________ test_apply_macros_exists ___________________________\n\n    def test_apply_macros_exists():\n        \"\"\"Ensure the Vim macros script is present at /app/apply_macros.vim.\"\"\"\n>       assert APPLY_SCRIPT.exists(), f\"Missing macro script: {APPLY_SCRIPT}\"\nE       AssertionError: Missing macro script: /app/apply_macros.vim\nE       assert False\nE        +  where False = exists()\nE        +    where exists = PosixPath('/app/apply_macros.vim').exists\n\n_tests/test_outputs.py:125: AssertionError\n=========================== short test summary info ============================\nFAILED _tests/test_outputs.py::test_apply_macros_exists - AssertionError: Mis...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 0.03s\n"
+        }
+      },
+      {
+        "id": "terminal/largest-eigenval",
+        "category": "terminal",
+        "passed": false,
+        "turns": 3,
+        "tokens": 23599,
+        "finish": "length",
+        "wall_s": 80.69,
+        "detail": {
+          "passed": false,
+          "rc": 1,
+          "output": "......................F\n=================================== FAILURES ===================================\n_______________________________ test_speedup[6] ________________________________\n\nsize = 6\n\n    @pytest.mark.parametrize(\"size\", MAT_SIZES)\n    def test_speedup(size):\n        \"\"\"Make sure new implementation is faster than reference.\"\"\"\n        _np_random_seed(0)\n        matrices = [\n            _np_random_normal(size=(size, size)).astype(np.float64) for _ in range(N)\n        ]\n    \n        with ProcessPoolExecutor(max_workers=1) as executor:\n            ref_future = executor.submit(\n                _time_function_isolated,\n                ref_solution,\n                matrices,\n            )\n            ref_dts = ref_future.result(timeout=30)\n            ref_dt = np.median(ref_dts).item() if ref_dts else float(\"inf\")\n            print(f\"Median time for {size}x{size} (ref): {ref_dt:.6f} seconds\")\n    \n            candidate_future = executor.submit(\n                _time_function_isolated,\n                find_dominant_eigenvalue_and_eigenvector,\n                matrices,\n            )\n            dts = candidate_future.result(timeout=30)\n            dt = np.median(dts).item() if dts else float(\"inf\")\n            print(f\"Median time for {size}x{size}: {dt:.6f} seconds\")\n    \n>       assert dt < ref_dt, f\"{dt:.6f} seconds/call > {ref_dt:.6f} seconds/call\"\nE       AssertionError: 0.000017 seconds/call > 0.000017 seconds/call\nE       assert 1.6767531633377075e-05 < 1.6687437891960144e-05\n\n_tests/test_outputs.py:111: AssertionError\n----------------------------- Captured stdout call -----------------------------\nMedian time for 6x6 (ref): 0.000017 seconds\nMedian time for 6x6: 0.000017 seconds\n=========================== short test summary info ============================\nFAILED _tests/test_outputs.py::test_speedup[6] - AssertionError: 0.000017 sec...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 22 passed in 0.15s\n"
+        }
+      },
+      {
+        "id": "terminal/llm-inference-batching-scheduler",
+        "category": "terminal",
+        "passed": false,
+        "turns": 24,
+        "tokens": 57100,
+        "finish": "stop",
+        "wall_s": 1216.84,
+        "detail": {
+          "passed": false,
+          "rc": 1,
+          "output": ".....F\n=================================== FAILURES ===================================\n_________________________ test_performance_thresholds __________________________\n\n    def test_performance_thresholds() -> None:\n        \"\"\"Test solution meets performance thresholds described in task.yaml.\n    \n        **Performance Thresholds:**\n        - Bucket 1: cost \u2264 3.0e11, pad_ratio \u2264 0.055, p95_latency \u2264 2.1e6 ms,\n          sequential_timecost \u2264 2.7e8 ms\n        - Bucket 2: cost \u2264 4.8e10, pad_ratio \u2264 0.15, p95_latency \u2264 2.1e5 ms,\n          sequential_timecost \u2264 3.2e7 ms\n    \n        **Optimization Verification:**\n        - Global shape constraint: \u2264 8 unique shapes across all buckets\n    \n        \"\"\"\n    \n        req1_path = \"/app/task_file/input_data/requests_bucket_1.jsonl\"\n        plan1_path = \"/app/task_file/output_data/plan_b1.jsonl\"\n        m_b1 = _plan_metrics(req1_path, plan1_path)\n    \n        req2_path = \"/app/task_file/input_data/requests_bucket_2.jsonl\"\n        plan2_path = \"/app/task_file/output_data/plan_b2.jsonl\"\n        m_b2 = _plan_metrics(req2_path, plan2_path)\n    \n        # Validate against tight absolute performance thresholds\n        # Bucket 1\n>       assert m_b1[\"cost\"] <= 3.0e11, f\"bucket1 cost {m_b1['cost']} > 3.0e11\"\nE       AssertionError: bucket1 cost 2483023679002.0 > 3.0e11\nE       assert 2483023679002.0 <= 300000000000.0\n\n_tests/test_outputs.py:322: AssertionError\n=========================== short test summary info ============================\nFAILED _tests/test_outputs.py::test_performance_thresholds - AssertionError: ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 5 passed in 0.06s\n"
+        }
+      },
+      {
+        "id": "terminal/log-summary-date-ranges",
+        "category": "terminal",
+        "passed": true,
+        "turns": 13,
+        "tokens": 5001,
+        "finish": "stop",
+        "wall_s": 21.23,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "..                                                                       [100%]\n2 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "terminal/multi-source-data-merger",
+        "category": "terminal",
+        "passed": true,
+        "turns": 11,
+        "tokens": 7204,
+        "finish": "stop",
+        "wall_s": 29.4,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...                                                                      [100%]\n3 passed in 0.26s\n"
+        }
+      },
+      {
+        "id": "terminal/openssl-selfsigned-cert",
+        "category": "terminal",
+        "passed": true,
+        "turns": 20,
+        "tokens": 17928,
+        "finish": "stop",
+        "wall_s": 67.98,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "......                                                                   [100%]\n6 passed in 0.18s\n"
+        }
+      },
+      {
+        "id": "terminal/regex-log",
+        "category": "terminal",
+        "passed": true,
+        "turns": 13,
+        "tokens": 30801,
+        "finish": "stop",
+        "wall_s": 109.32,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.00s\n"
+        }
+      },
+      {
+        "id": "terminal/sparql-university",
+        "category": "terminal",
+        "passed": true,
+        "turns": 18,
+        "tokens": 17072,
+        "finish": "stop",
+        "wall_s": 70.16,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "eave_whitespace'\n    Param(\"part\", PathPrimary) + Optional(Param(\"mod\", PathMod.leaveWhitespace())),\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:545: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    Collection.setParseAction(expandCollection)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:549: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    CollectionPath.setParseAction(expandCollection)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:576: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    BlankNodePropertyList.setParseAction(expandBNodeTriples)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:582: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    BlankNodePropertyListPath.setParseAction(expandBNodeTriples)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:592: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    TriplesSameSubject.setParseAction(expandTriples)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:632: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    TriplesSameSubjectPath.setParseAction(expandTriples)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:657: PyparsingDeprecationWarning: 'delimitedList' deprecated - use 'DelimitedList'\n    ExpressionList = NIL | Group(Suppress(\"(\") + delimitedList(Expression) + Suppress(\")\"))\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:1018: PyparsingDeprecationWarning: 'delimitedList' deprecated - use 'DelimitedList'\n    + delimitedList(ParamList(\"expr\", Expression))\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n_tests/test_outputs.py::test_sparql_query_results\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:1553: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'\n    return Query.parseString(q, parseAll=True)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n_tests/test_outputs.py::test_sparql_query_results\n  /opt/venv/lib/python3.12/site-packages/pyparsing/util.py:466: PyparsingDeprecationWarning: 'parseAll' argument is deprecated, use 'parse_all'\n    return fn(self, *args, **kwargs)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n3 passed, 581 warnings in 0.35s\n"
+        }
+      },
+      {
+        "id": "terminal/sqlite-db-truncate",
+        "category": "terminal",
+        "passed": true,
+        "turns": 22,
+        "tokens": 40422,
+        "finish": "stop",
+        "wall_s": 166.35,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.00s\n"
+        }
+      },
+      {
+        "id": "terminal/write-compressor",
+        "category": "terminal",
+        "passed": false,
+        "turns": 2,
+        "tokens": 16498,
+        "finish": "length",
+        "wall_s": 58.49,
+        "detail": {
+          "passed": false,
+          "rc": 1,
+          "output": "F\n=================================== FAILURES ===================================\n_________________________ test_compressed_file_exists __________________________\n\n    def test_compressed_file_exists():\n        \"\"\"Test that the compressed file was created.\"\"\"\n        setup()\n        compressed_path = Path(\"/app/data.comp\")\n>       assert compressed_path.exists(), f\"File {compressed_path} does not exist\"\nE       AssertionError: File /app/data.comp does not exist\nE       assert False\nE        +  where False = exists()\nE        +    where exists = PosixPath('/app/data.comp').exists\n\n_tests/test_outputs.py:22: AssertionError\n=========================== short test summary info ============================\nFAILED _tests/test_outputs.py::test_compressed_file_exists - AssertionError: ...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 0.05s\n"
+        }
+      },
+      {
+        "id": "jobbench/abc-classification",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 7,
+        "tokens": 2328,
+        "finish": "stop",
+        "wall_s": 23.72,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "jobbench/bank-reconciliation",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 4,
+        "tokens": 1782,
+        "finish": "stop",
+        "wall_s": 6.84,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "jobbench/campaign-roi",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 5,
+        "tokens": 1433,
+        "finish": "stop",
+        "wall_s": 5.66,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "jobbench/commission-payout",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 3,
+        "tokens": 1432,
+        "finish": "stop",
+        "wall_s": 5.3,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "jobbench/coverage-roster",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 5,
+        "tokens": 2730,
+        "finish": "stop",
+        "wall_s": 10.23,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "jobbench/duplicate-audit",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 6,
+        "tokens": 2474,
+        "finish": "stop",
+        "wall_s": 9.65,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "jobbench/portfolio-metrics",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 7,
+        "tokens": 1474,
+        "finish": "stop",
+        "wall_s": 7.45,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "jobbench/workforce-analytics",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 6,
+        "tokens": 1656,
+        "finish": "stop",
+        "wall_s": 7.12,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "swe/backoff",
+        "category": "swe",
+        "passed": true,
+        "turns": 10,
+        "tokens": 4790,
+        "finish": "stop",
+        "wall_s": 139.52,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "swe/confkit",
+        "category": "swe",
+        "passed": true,
+        "turns": 18,
+        "tokens": 11139,
+        "finish": "stop",
+        "wall_s": 46.91,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "swe/csvlens",
+        "category": "swe",
+        "passed": true,
+        "turns": 9,
+        "tokens": 3787,
+        "finish": "stop",
+        "wall_s": 14.86,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "..........                                                               [100%]\n10 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "swe/dayshift",
+        "category": "swe",
+        "passed": true,
+        "turns": 24,
+        "tokens": 25392,
+        "finish": "stop",
+        "wall_s": 215.4,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.06s\n"
+        }
+      },
+      {
+        "id": "swe/dedup",
+        "category": "swe",
+        "passed": true,
+        "turns": 18,
+        "tokens": 5544,
+        "finish": "stop",
+        "wall_s": 24.48,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.30s\n"
+        }
+      },
+      {
+        "id": "swe/logparse",
+        "category": "swe",
+        "passed": true,
+        "turns": 22,
+        "tokens": 7704,
+        "finish": "stop",
+        "wall_s": 33.08,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "..........                                                               [100%]\n10 passed in 0.09s\n"
+        }
+      },
+      {
+        "id": "swe/pagekit",
+        "category": "swe",
+        "passed": true,
+        "turns": 7,
+        "tokens": 2983,
+        "finish": "stop",
+        "wall_s": 11.51,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.02s\n"
+        }
+      },
+      {
+        "id": "swe/pricecalc",
+        "category": "swe",
+        "passed": true,
+        "turns": 15,
+        "tokens": 10961,
+        "finish": "stop",
+        "wall_s": 42.26,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.08s\n"
+        }
+      },
+      {
+        "id": "swe/renderkit",
+        "category": "swe",
+        "passed": true,
+        "turns": 14,
+        "tokens": 6624,
+        "finish": "stop",
+        "wall_s": 25.98,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "swe/semverkit",
+        "category": "swe",
+        "passed": true,
+        "turns": 12,
+        "tokens": 5438,
+        "finish": "stop",
+        "wall_s": 21.59,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "swe/tablefmt",
+        "category": "swe",
+        "passed": true,
+        "turns": 12,
+        "tokens": 4641,
+        "finish": "stop",
+        "wall_s": 18.37,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "swe/ttlcache",
+        "category": "swe",
+        "passed": true,
+        "turns": 20,
+        "tokens": 8089,
+        "finish": "stop",
+        "wall_s": 152.01,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.02s\n"
+        }
+      }
+    ],
+    "1": [
+      {
+        "id": "math/aime_2025_1",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 749,
+        "finish": "stop",
+        "wall_s": 4.14,
+        "detail": {
+          "passed": true,
+          "pred": "70"
+        }
+      },
+      {
+        "id": "math/aime_2025_10",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 25084,
+        "finish": "stop",
+        "wall_s": 89.19,
+        "detail": {
+          "passed": true,
+          "pred": "81"
+        }
+      },
+      {
+        "id": "math/aime_2025_11",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 18586,
+        "finish": "stop",
+        "wall_s": 63.81,
+        "detail": {
+          "passed": true,
+          "pred": "259"
+        }
+      },
+      {
+        "id": "math/aime_2025_12",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 15550,
+        "finish": "stop",
+        "wall_s": 54.33,
+        "detail": {
+          "passed": true,
+          "pred": "510"
+        }
+      },
+      {
+        "id": "math/aime_2025_3",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 3886,
+        "finish": "stop",
+        "wall_s": 14.24,
+        "detail": {
+          "passed": true,
+          "pred": "16"
+        }
+      },
+      {
+        "id": "math/aime_2025_4",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 3017,
+        "finish": "stop",
+        "wall_s": 11.05,
+        "detail": {
+          "passed": true,
+          "pred": "117"
+        }
+      },
+      {
+        "id": "math/aime_2025_5",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 14708,
+        "finish": "stop",
+        "wall_s": 51.93,
+        "detail": {
+          "passed": true,
+          "pred": "279"
+        }
+      },
+      {
+        "id": "math/aime_2025_6",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 3484,
+        "finish": "stop",
+        "wall_s": 12.62,
+        "detail": {
+          "passed": true,
+          "pred": "504"
+        }
+      },
+      {
+        "id": "math/aime_2025_7",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 12065,
+        "finish": "stop",
+        "wall_s": 46.41,
+        "detail": {
+          "passed": true,
+          "pred": "821"
+        }
+      },
+      {
+        "id": "math/aime_2025_8",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 3572,
+        "finish": "stop",
+        "wall_s": 13.1,
+        "detail": {
+          "passed": true,
+          "pred": "77"
+        }
+      },
+      {
+        "id": "math/aime_2025_9",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 18514,
+        "finish": "stop",
+        "wall_s": 63.77,
+        "detail": {
+          "passed": true,
+          "pred": "62"
+        }
+      },
+      {
+        "id": "math/aime_2026_1",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 1632,
+        "finish": "stop",
+        "wall_s": 5.82,
+        "detail": {
+          "passed": true,
+          "pred": "277"
+        }
+      },
+      {
+        "id": "math/aime_2026_10",
+        "category": "math",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 113.36,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "math/aime_2026_11",
+        "category": "math",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 120.05,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "math/aime_2026_12",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 24189,
+        "finish": "stop",
+        "wall_s": 85.0,
+        "detail": {
+          "passed": true,
+          "pred": "161"
+        }
+      },
+      {
+        "id": "math/aime_2026_13",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 16589,
+        "finish": "stop",
+        "wall_s": 57.38,
+        "detail": {
+          "passed": true,
+          "pred": "39"
+        }
+      },
+      {
+        "id": "math/aime_2026_14",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 13010,
+        "finish": "stop",
+        "wall_s": 45.11,
+        "detail": {
+          "passed": true,
+          "pred": "681"
+        }
+      },
+      {
+        "id": "math/aime_2026_2",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 4089,
+        "finish": "stop",
+        "wall_s": 14.5,
+        "detail": {
+          "passed": true,
+          "pred": "62"
+        }
+      },
+      {
+        "id": "math/aime_2026_3",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 5248,
+        "finish": "stop",
+        "wall_s": 19.97,
+        "detail": {
+          "passed": true,
+          "pred": "79"
+        }
+      },
+      {
+        "id": "math/aime_2026_4",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 7799,
+        "finish": "stop",
+        "wall_s": 27.72,
+        "detail": {
+          "passed": true,
+          "pred": "70"
+        }
+      },
+      {
+        "id": "math/aime_2026_5",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 3478,
+        "finish": "stop",
+        "wall_s": 12.92,
+        "detail": {
+          "passed": true,
+          "pred": "65"
+        }
+      },
+      {
+        "id": "math/aime_2026_6",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 4726,
+        "finish": "stop",
+        "wall_s": 17.27,
+        "detail": {
+          "passed": true,
+          "pred": "441"
+        }
+      },
+      {
+        "id": "math/aime_2026_7",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 4309,
+        "finish": "stop",
+        "wall_s": 16.08,
+        "detail": {
+          "passed": true,
+          "pred": "396"
+        }
+      },
+      {
+        "id": "math/aime_2026_8",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 6800,
+        "finish": "stop",
+        "wall_s": 25.4,
+        "detail": {
+          "passed": true,
+          "pred": "244"
+        }
+      },
+      {
+        "id": "math/aime_2026_9",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 25265,
+        "finish": "stop",
+        "wall_s": 91.56,
+        "detail": {
+          "passed": true,
+          "pred": "29"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_1",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 2332,
+        "finish": "stop",
+        "wall_s": 8.33,
+        "detail": {
+          "passed": true,
+          "pred": "103"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_11",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 10878,
+        "finish": "stop",
+        "wall_s": 41.62,
+        "detail": {
+          "passed": true,
+          "pred": "56"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_12",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 8367,
+        "finish": "stop",
+        "wall_s": 31.42,
+        "detail": {
+          "passed": true,
+          "pred": "29"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_13",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 24051,
+        "finish": "stop",
+        "wall_s": 86.04,
+        "detail": {
+          "passed": true,
+          "pred": "105"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_14",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 23568,
+        "finish": "stop",
+        "wall_s": 84.7,
+        "detail": {
+          "passed": true,
+          "pred": "2304"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_2",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 3434,
+        "finish": "stop",
+        "wall_s": 12.31,
+        "detail": {
+          "passed": true,
+          "pred": "3375"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_3",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 6982,
+        "finish": "stop",
+        "wall_s": 25.53,
+        "detail": {
+          "passed": true,
+          "pred": "\\frac{1}{576}"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_4",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 7916,
+        "finish": "stop",
+        "wall_s": 27.68,
+        "detail": {
+          "passed": true,
+          "pred": "-984"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_5",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 5642,
+        "finish": "stop",
+        "wall_s": 19.64,
+        "detail": {
+          "passed": true,
+          "pred": "890"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_6",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 10705,
+        "finish": "stop",
+        "wall_s": 38.66,
+        "detail": {
+          "passed": true,
+          "pred": "\\frac{1311}{2017}"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_7",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 15510,
+        "finish": "stop",
+        "wall_s": 55.45,
+        "detail": {
+          "passed": true,
+          "pred": "\\frac{9}{\\sqrt{23}}"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_8",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 6912,
+        "finish": "stop",
+        "wall_s": 24.13,
+        "detail": {
+          "passed": true,
+          "pred": "1-\\frac{2}{\\pi}"
+        }
+      },
+      {
+        "id": "math/hmmt_feb_2025_9",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 17106,
+        "finish": "stop",
+        "wall_s": 60.02,
+        "detail": {
+          "passed": true,
+          "pred": "1037"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_1",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 7887,
+        "finish": "stop",
+        "wall_s": 29.26,
+        "detail": {
+          "passed": true,
+          "pred": "3"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_11",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 5798,
+        "finish": "stop",
+        "wall_s": 21.53,
+        "detail": {
+          "passed": true,
+          "pred": "79"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_12",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 2507,
+        "finish": "stop",
+        "wall_s": 9.11,
+        "detail": {
+          "passed": true,
+          "pred": "5"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_13",
+        "category": "math",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 121.66,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_14",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 6369,
+        "finish": "stop",
+        "wall_s": 21.73,
+        "detail": {
+          "passed": true,
+          "pred": "99774"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_15",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 15862,
+        "finish": "stop",
+        "wall_s": 58.66,
+        "detail": {
+          "passed": true,
+          "pred": "495"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_2",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 18503,
+        "finish": "stop",
+        "wall_s": 66.61,
+        "detail": {
+          "passed": true,
+          "pred": "12"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_3",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 2265,
+        "finish": "stop",
+        "wall_s": 8.89,
+        "detail": {
+          "passed": true,
+          "pred": "1296"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_4",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 11688,
+        "finish": "stop",
+        "wall_s": 43.67,
+        "detail": {
+          "passed": true,
+          "pred": "31"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_5",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 9952,
+        "finish": "stop",
+        "wall_s": 35.42,
+        "detail": {
+          "passed": true,
+          "pred": "21"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_6",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 19050,
+        "finish": "stop",
+        "wall_s": 70.53,
+        "detail": {
+          "passed": true,
+          "pred": "81920"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_7",
+        "category": "math",
+        "passed": true,
+        "turns": 1,
+        "tokens": 22600,
+        "finish": "stop",
+        "wall_s": 80.78,
+        "detail": {
+          "passed": true,
+          "pred": "1305"
+        }
+      },
+      {
+        "id": "math/hmmt_nov_2025_9",
+        "category": "math",
+        "passed": false,
+        "turns": 1,
+        "tokens": 3724,
+        "finish": "stop",
+        "wall_s": 12.97,
+        "detail": {
+          "passed": false,
+          "pred": "\\frac{1}{101}"
+        }
+      },
+      {
+        "id": "coding/lcb_abc388_e",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 6357,
+        "finish": "stop",
+        "wall_s": 24.6,
+        "detail": {
+          "passed": true,
+          "n_tests": 43,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc390_e",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 110.44,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "coding/lcb_abc391_g",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 19463,
+        "finish": "stop",
+        "wall_s": 68.84,
+        "detail": {
+          "passed": true,
+          "n_tests": 43,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc393_d",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 5423,
+        "finish": "stop",
+        "wall_s": 20.37,
+        "detail": {
+          "passed": true,
+          "n_tests": 43,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc393_f",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 12095,
+        "finish": "stop",
+        "wall_s": 44.28,
+        "detail": {
+          "passed": true,
+          "n_tests": 42,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc395_f",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 26727,
+        "finish": "stop",
+        "wall_s": 91.8,
+        "detail": {
+          "passed": true,
+          "n_tests": 44,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc396_f",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 14245,
+        "finish": "stop",
+        "wall_s": 52.55,
+        "detail": {
+          "passed": true,
+          "n_tests": 43,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc399_f",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 5905,
+        "finish": "stop",
+        "wall_s": 23.74,
+        "detail": {
+          "passed": true,
+          "n_tests": 43,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_abc400_e",
+        "category": "coding",
+        "passed": true,
+        "turns": 1,
+        "tokens": 6318,
+        "finish": "stop",
+        "wall_s": 23.43,
+        "detail": {
+          "passed": true,
+          "n_tests": 5,
+          "detail": "pass"
+        }
+      },
+      {
+        "id": "coding/lcb_arc194_b",
+        "category": "coding",
+        "passed": false,
+        "turns": 1,
+        "tokens": 32768,
+        "finish": "length",
+        "wall_s": 108.24,
+        "detail": {
+          "reason": "truncated or empty answer"
+        }
+      },
+      {
+        "id": "agent/access-review",
+        "category": "agent",
+        "passed": true,
+        "turns": 8,
+        "tokens": 1189,
+        "finish": "stop",
+        "wall_s": 4.81,
+        "detail": {
+          "checks": [
+            {
+              "desc": "3 grants remain",
+              "passed": true
+            },
+            {
+              "desc": "only u1,u5 remain",
+              "passed": true
+            },
+            {
+              "desc": "SoD approve removed",
+              "passed": true
+            }
+          ],
+          "submitted": "5"
+        }
+      },
+      {
+        "id": "agent/booking-conflict",
+        "category": "agent",
+        "passed": true,
+        "turns": 7,
+        "tokens": 1029,
+        "finish": "stop",
+        "wall_s": 4.2,
+        "detail": {
+          "checks": [
+            {
+              "desc": "3 cancelled",
+              "passed": true
+            },
+            {
+              "desc": "booking 2 wins R1 (priority 5)",
+              "passed": true
+            },
+            {
+              "desc": "booking 4 wins R2 tie (lower id)",
+              "passed": true
+            }
+          ],
+          "submitted": "3"
+        }
+      },
+      {
+        "id": "agent/grade-policy",
+        "category": "agent",
+        "passed": true,
+        "turns": 8,
+        "tokens": 1298,
+        "finish": "stop",
+        "wall_s": 5.36,
+        "detail": {
+          "checks": [
+            {
+              "desc": "3 students",
+              "passed": true
+            },
+            {
+              "desc": "s1 final ~76.0",
+              "passed": true
+            }
+          ],
+          "submitted": "76.27"
+        }
+      },
+      {
+        "id": "agent/inventory-reconcile",
+        "category": "agent",
+        "passed": true,
+        "turns": 6,
+        "tokens": 783,
+        "finish": "stop",
+        "wall_s": 3.25,
+        "detail": {
+          "checks": [
+            {
+              "desc": "exactly 3 SKUs mismatched",
+              "passed": true
+            },
+            {
+              "desc": "adjustment schema",
+              "passed": true
+            },
+            {
+              "desc": "correct mismatched SKUs",
+              "passed": true
+            }
+          ],
+          "submitted": "665.00"
+        }
+      },
+      {
+        "id": "agent/invoice-matching",
+        "category": "agent",
+        "passed": true,
+        "turns": 7,
+        "tokens": 1555,
+        "finish": "stop",
+        "wall_s": 6.06,
+        "detail": {
+          "checks": [
+            {
+              "desc": "one matched row per invoice",
+              "passed": true
+            },
+            {
+              "desc": "INV3 full (1200+800)",
+              "passed": true
+            },
+            {
+              "desc": "INV4 unmatched",
+              "passed": true
+            },
+            {
+              "desc": "INV2 full (500*1.08=540)",
+              "passed": true
+            }
+          ],
+          "submitted": "750.00"
+        }
+      },
+      {
+        "id": "agent/ledger-balancing",
+        "category": "agent",
+        "passed": true,
+        "turns": 10,
+        "tokens": 2009,
+        "finish": "stop",
+        "wall_s": 7.81,
+        "detail": {
+          "checks": [
+            {
+              "desc": "ledger balances",
+              "passed": true
+            },
+            {
+              "desc": "entry 8 credit corrected to 1300",
+              "passed": true
+            },
+            {
+              "desc": "4 accounts",
+              "passed": true
+            }
+          ],
+          "submitted": "1600"
+        }
+      },
+      {
+        "id": "agent/order-pipeline",
+        "category": "agent",
+        "passed": true,
+        "turns": 6,
+        "tokens": 984,
+        "finish": "stop",
+        "wall_s": 4.12,
+        "detail": {
+          "checks": [
+            {
+              "desc": "valid statuses",
+              "passed": true
+            },
+            {
+              "desc": "order 2 cancelled",
+              "passed": true
+            },
+            {
+              "desc": "order 5 refunded",
+              "passed": true
+            },
+            {
+              "desc": "order 3 stays pending",
+              "passed": true
+            }
+          ],
+          "submitted": "510"
+        }
+      },
+      {
+        "id": "agent/payroll-audit",
+        "category": "agent",
+        "passed": true,
+        "turns": 8,
+        "tokens": 1204,
+        "finish": "stop",
+        "wall_s": 5.02,
+        "detail": {
+          "checks": [
+            {
+              "desc": "duplicates removed (8->6)",
+              "passed": true
+            },
+            {
+              "desc": "one payroll row per employee",
+              "passed": true
+            },
+            {
+              "desc": "no duplicate emp/week",
+              "passed": true
+            }
+          ],
+          "submitted": "7540.00"
+        }
+      },
+      {
+        "id": "agent/sensor-calibration",
+        "category": "agent",
+        "passed": true,
+        "turns": 28,
+        "tokens": 3233,
+        "finish": "stop",
+        "wall_s": 15.49,
+        "detail": {
+          "checks": [
+            {
+              "desc": "3 faulty deleted",
+              "passed": true
+            },
+            {
+              "desc": "no faulty remain",
+              "passed": true
+            },
+            {
+              "desc": "s3 fully removed -> 2 sensors",
+              "passed": true
+            }
+          ],
+          "submitted": "16.6"
+        }
+      },
+      {
+        "id": "agent/ticket-sla",
+        "category": "agent",
+        "passed": true,
+        "turns": 6,
+        "tokens": 1091,
+        "finish": "stop",
+        "wall_s": 4.44,
+        "detail": {
+          "checks": [
+            {
+              "desc": "all tickets flagged",
+              "passed": true
+            },
+            {
+              "desc": "ticket 5 escalated",
+              "passed": true
+            },
+            {
+              "desc": "ticket 6 resolved in 50h < 72h",
+              "passed": true
+            }
+          ],
+          "submitted": "2"
+        }
+      },
+      {
+        "id": "terminal/cancel-async-tasks",
+        "category": "terminal",
+        "passed": false,
+        "turns": 24,
+        "tokens": 55999,
+        "finish": "stop",
+        "wall_s": 310.81,
+        "detail": {
+          "passed": false,
+          "rc": 1,
+          "output": "...F\n=================================== FAILURES ===================================\n____________________ test_tasks_cancel_below_max_concurrent ____________________\n\n    def test_tasks_cancel_below_max_concurrent():\n        \"\"\"\n        Ensure that tasks cancel when below the max concurrent.\n    \n        This will fail e.g. if the agent tries to use threading.ThreadPoolExecutor which\n        doesn't propagate the cancellation signal to the tasks.\n        \"\"\"\n        proc = subprocess.Popen(\n            [\n                \"python\",\n                \"test.py\",\n                \"--n-tasks\",\n                \"2\",\n                \"--max-concurrent\",\n                \"3\",\n            ],\n            stdout=subprocess.PIPE,\n            stderr=subprocess.PIPE,\n        )\n    \n        # Wait 500ms, then send SIGINT (KeyboardInterrupt)\n        time.sleep(0.5)\n        proc.send_signal(signal.SIGINT)\n    \n        try:\n            stdout, stderr = proc.communicate(timeout=5)\n        finally:\n            proc.kill()\n    \n        stdout = stdout.decode(\"utf-8\")\n    \n        assert stdout.count(\"Task started.\") == 2\n>       assert stdout.count(\"Cleaned up.\") == 2\nE       AssertionError: assert 0 == 2\nE        +  where 0 = <built-in method count of str object at 0xffff9ab826a0>('Cleaned up.')\nE        +    where <built-in method count of str object at 0xffff9ab826a0> = 'Task started.\\nTask started.\\n'.count\n\n_tests/test_outputs.py:103: AssertionError\n=========================== short test summary info ============================\nFAILED _tests/test_outputs.py::test_tasks_cancel_below_max_concurrent - Asser...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 3 passed in 9.72s\n"
+        }
+      },
+      {
+        "id": "terminal/constraints-scheduling",
+        "category": "terminal",
+        "passed": true,
+        "turns": 13,
+        "tokens": 13919,
+        "finish": "stop",
+        "wall_s": 49.57,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...                                                                      [100%]\n3 passed in 0.39s\n"
+        }
+      },
+      {
+        "id": "terminal/db-wal-recovery",
+        "category": "terminal",
+        "passed": true,
+        "turns": 7,
+        "tokens": 5337,
+        "finish": "stop",
+        "wall_s": 20.37,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".......                                                                  [100%]\n7 passed in 0.02s\n"
+        }
+      },
+      {
+        "id": "terminal/distribution-search",
+        "category": "terminal",
+        "passed": true,
+        "turns": 16,
+        "tokens": 20760,
+        "finish": "stop",
+        "wall_s": 88.78,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "....                                                                     [100%]\n4 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "terminal/git-leak-recovery",
+        "category": "terminal",
+        "passed": true,
+        "turns": 15,
+        "tokens": 6576,
+        "finish": "stop",
+        "wall_s": 27.51,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".....                                                                    [100%]\n=============================== warnings summary ===============================\n_tests/test_outputs.py:101\n  /tmp/q38q_sandbox/q38q_y081jb82/_tests/test_outputs.py:101: SyntaxWarning: invalid escape sequence '\\.'\n    \"find /app/repo -type f -not -path '*/\\.*' \"\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n5 passed, 1 warning in 0.03s\n"
+        }
+      },
+      {
+        "id": "terminal/log-summary-date-ranges",
+        "category": "terminal",
+        "passed": true,
+        "turns": 12,
+        "tokens": 3754,
+        "finish": "stop",
+        "wall_s": 17.06,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "..                                                                       [100%]\n2 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "terminal/multi-source-data-merger",
+        "category": "terminal",
+        "passed": true,
+        "turns": 11,
+        "tokens": 9226,
+        "finish": "stop",
+        "wall_s": 36.58,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...                                                                      [100%]\n3 passed in 0.24s\n"
+        }
+      },
+      {
+        "id": "terminal/openssl-selfsigned-cert",
+        "category": "terminal",
+        "passed": true,
+        "turns": 24,
+        "tokens": 13537,
+        "finish": "stop",
+        "wall_s": 54.68,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "......                                                                   [100%]\n6 passed in 0.20s\n"
+        }
+      },
+      {
+        "id": "terminal/regex-log",
+        "category": "terminal",
+        "passed": true,
+        "turns": 15,
+        "tokens": 31356,
+        "finish": "stop",
+        "wall_s": 126.91,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "terminal/sparql-university",
+        "category": "terminal",
+        "passed": true,
+        "turns": 19,
+        "tokens": 12992,
+        "finish": "stop",
+        "wall_s": 58.85,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "eave_whitespace'\n    Param(\"part\", PathPrimary) + Optional(Param(\"mod\", PathMod.leaveWhitespace())),\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:545: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    Collection.setParseAction(expandCollection)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:549: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    CollectionPath.setParseAction(expandCollection)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:576: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    BlankNodePropertyList.setParseAction(expandBNodeTriples)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:582: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    BlankNodePropertyListPath.setParseAction(expandBNodeTriples)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:592: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    TriplesSameSubject.setParseAction(expandTriples)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:632: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'\n    TriplesSameSubjectPath.setParseAction(expandTriples)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:657: PyparsingDeprecationWarning: 'delimitedList' deprecated - use 'DelimitedList'\n    ExpressionList = NIL | Group(Suppress(\"(\") + delimitedList(Expression) + Suppress(\")\"))\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:1018: PyparsingDeprecationWarning: 'delimitedList' deprecated - use 'DelimitedList'\n    + delimitedList(ParamList(\"expr\", Expression))\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n_tests/test_outputs.py::test_sparql_query_results\n  /opt/venv/lib/python3.12/site-packages/rdflib/plugins/sparql/parser.py:1553: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'\n    return Query.parseString(q, parseAll=True)\n\n_tests/test_outputs.py::test_sparql_runs_without_error\n_tests/test_outputs.py::test_sparql_query_results\n  /opt/venv/lib/python3.12/site-packages/pyparsing/util.py:466: PyparsingDeprecationWarning: 'parseAll' argument is deprecated, use 'parse_all'\n    return fn(self, *args, **kwargs)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n3 passed, 581 warnings in 0.30s\n"
+        }
+      },
+      {
+        "id": "terminal/sqlite-db-truncate",
+        "category": "terminal",
+        "passed": true,
+        "turns": 10,
+        "tokens": 21412,
+        "finish": "stop",
+        "wall_s": 77.38,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.00s\n"
+        }
+      },
+      {
+        "id": "jobbench/abc-classification",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 7,
+        "tokens": 2304,
+        "finish": "stop",
+        "wall_s": 10.0,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "jobbench/bank-reconciliation",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 4,
+        "tokens": 1693,
+        "finish": "stop",
+        "wall_s": 6.99,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "jobbench/campaign-roi",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 4,
+        "tokens": 2243,
+        "finish": "stop",
+        "wall_s": 8.6,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "jobbench/commission-payout",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 4,
+        "tokens": 1459,
+        "finish": "stop",
+        "wall_s": 6.15,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "jobbench/coverage-roster",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 4,
+        "tokens": 2617,
+        "finish": "stop",
+        "wall_s": 10.35,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "jobbench/duplicate-audit",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 8,
+        "tokens": 3190,
+        "finish": "stop",
+        "wall_s": 13.09,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "jobbench/portfolio-metrics",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 5,
+        "tokens": 1383,
+        "finish": "stop",
+        "wall_s": 7.08,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.00s\n"
+        }
+      },
+      {
+        "id": "jobbench/workforce-analytics",
+        "category": "jobbench",
+        "passed": true,
+        "turns": 7,
+        "tokens": 2050,
+        "finish": "stop",
+        "wall_s": 8.39,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": ".                                                                        [100%]\n1 passed in 0.01s\n"
+        }
+      },
+      {
+        "id": "swe/backoff",
+        "category": "swe",
+        "passed": true,
+        "turns": 16,
+        "tokens": 8558,
+        "finish": "stop",
+        "wall_s": 37.54,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "swe/confkit",
+        "category": "swe",
+        "passed": true,
+        "turns": 15,
+        "tokens": 8934,
+        "finish": "stop",
+        "wall_s": 154.65,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "swe/csvlens",
+        "category": "swe",
+        "passed": true,
+        "turns": 20,
+        "tokens": 7250,
+        "finish": "stop",
+        "wall_s": 31.92,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "..........                                                               [100%]\n10 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "swe/dayshift",
+        "category": "swe",
+        "passed": true,
+        "turns": 13,
+        "tokens": 10826,
+        "finish": "stop",
+        "wall_s": 41.55,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "swe/dedup",
+        "category": "swe",
+        "passed": true,
+        "turns": 12,
+        "tokens": 3609,
+        "finish": "stop",
+        "wall_s": 16.17,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.27s\n"
+        }
+      },
+      {
+        "id": "swe/logparse",
+        "category": "swe",
+        "passed": true,
+        "turns": 22,
+        "tokens": 9530,
+        "finish": "stop",
+        "wall_s": 39.81,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "..........                                                               [100%]\n10 passed in 0.09s\n"
+        }
+      },
+      {
+        "id": "swe/pagekit",
+        "category": "swe",
+        "passed": true,
+        "turns": 14,
+        "tokens": 8188,
+        "finish": "stop",
+        "wall_s": 31.25,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.02s\n"
+        }
+      },
+      {
+        "id": "swe/pricecalc",
+        "category": "swe",
+        "passed": true,
+        "turns": 11,
+        "tokens": 9757,
+        "finish": "stop",
+        "wall_s": 36.71,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.07s\n"
+        }
+      },
+      {
+        "id": "swe/renderkit",
+        "category": "swe",
+        "passed": true,
+        "turns": 20,
+        "tokens": 14805,
+        "finish": "stop",
+        "wall_s": 58.16,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "swe/semverkit",
+        "category": "swe",
+        "passed": true,
+        "turns": 9,
+        "tokens": 6086,
+        "finish": "stop",
+        "wall_s": 148.2,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "swe/tablefmt",
+        "category": "swe",
+        "passed": true,
+        "turns": 9,
+        "tokens": 3487,
+        "finish": "stop",
+        "wall_s": 14.65,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.05s\n"
+        }
+      },
+      {
+        "id": "swe/ttlcache",
+        "category": "swe",
+        "passed": true,
+        "turns": 12,
+        "tokens": 5715,
+        "finish": "stop",
+        "wall_s": 142.68,
+        "detail": {
+          "passed": true,
+          "rc": 0,
+          "output": "...........                                                              [100%]\n11 passed in 0.02s\n"
+        }
+      }
+    ]
+  },
+  "per_category": {
+    "math": 47,
+    "coding": 8,
+    "agent": 10,
+    "terminal": 10,
+    "jobbench": 8,
+    "swe": 12
+  }
+}

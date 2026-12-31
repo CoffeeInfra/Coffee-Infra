@@ -1,0 +1,21 @@
+{
+  "suite": "libero_10",
+  "episodes_per_task": 20,
+  "timing_basis": "steady_state (first 2 calls per process dropped: compile + capture)",
+  "infer_s": 72.78690172731876,
+  "episodes": 40,
+  "infer_s_per_ep": 1.819672543182969,
+  "per_task": {
+    "3": {
+      "infer_s_steady": 41.27082544378936,
+      "n_calls_steady": 450,
+      "infer_s_per_ep": 2.063541272189468
+    },
+    "5": {
+      "infer_s_steady": 31.5160762835294,
+      "n_calls_steady": 336,
+      "infer_s_per_ep": 1.57580381417647
+    }
+  },
+  "raw_total_infer_s": 98.9908546116203
+}
