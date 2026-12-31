@@ -35,6 +35,8 @@ headline number and, underneath, the measured stock → champion change (LLM: de
 content generation: time per generation; robotics: per-action-chunk time). Speedups are the
 geomean over all scored shapes; ≈ marks derived values.
 
+> 📌 **Note:** Trajectory links require desensitization before they can be made public.
+
 | <sub>Tier</sub> | <sub>Invariant</sub> | <sub>Meaning</sub> |
 |---|---|---|
 | <sub>tier-1</sub> | <sub>raw outputs (logits)</sub> | <sub>bit-exact within a 1e-4 tolerance; the engine's own noise is measured first</sub> |
