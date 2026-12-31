@@ -1,0 +1,1280 @@
+{
+  "recipes": [
+    {
+      "recipe_id": "8316b54fab5e",
+      "title": "Make the sampling loop honor ignore_eos=False by checking the greedy argmax token against the eos id every step before scheduling the next one, guarded on the l",
+      "signature": "runtime:sampler:guard|scheduler:generate:reorder",
+      "mechanism": "the scored scenarios set ignore_eos True, so a specialised loop that never checks eos silently diverges on off_eos (batch 2, prompt 32-64); the check is one integer compare after the argmax and costs nothing measurable",
+      "target_bottleneck": "off-spec correctness on off_eos (early-stop semantics)",
+      "preconditions": {
+        "batch_sizes": "[1, 4]",
+        "sampling": "greedy",
+        "ignore_eos": "True",
+        "offspec_guard": "eos_check"
+      },
+      "invariants": [
+        "guard kept: the eos check reads the sampling config per request, not a cached flag; ignore_eos=True skips only the stop decision, never the token selection",
+        "batch-2 stopping must stop exactly when the reference stops, per sequence",
+        "greedy argmax unchanged; only control flow after it changes"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ Neoverse-V2 / llama.cpp / t1",
+          "run": "cpp-llama-t1",
+          "case_id": "35159af3cb6cfd6b-8316b54fab5e6a83-0",
+          "ratio": 1.0202691967097282,
+          "score": 1.0148577306232403,
+          "delivered": [
+            "compiled_kernel"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "2c74615e7dc1",
+      "title": "[sentinel 5] repack the decode weights at load time into the order the hot path reads them (weight_layout)",
+      "signature": "memory:weight_layout:repack_the_decode_weights_at_load_time_into_the_order_the_hot_path_reads_them_5",
+      "mechanism": "engine construction is untimed and the GGUF never changes after load; any rearrangement the matvec prefers (row-major, blocked, swizzled) is free and moves bytes without touching arithmetic",
+      "target_bottleneck": "weight_layout",
+      "preconditions": {
+        "dtype": "float16",
+        "architecture": "Qwen2ForCausalLM"
+      },
+      "invariants": [
+        "bitwise-identical outputs",
+        "stock layout retained for any shape the repack does not cover"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ Neoverse-V2 / llama.cpp / t1",
+          "run": "cpp-llama-t1",
+          "case_id": "670b56e142b0cc92-612a4eef0be52034-1",
+          "ratio": 1.0664632192777896,
+          "score": 1.0823084425094127,
+          "delivered": [],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "010be9453200",
+      "title": "Delete the leftover layout-tuning scaffolding from the parent's repack change \u2014 unused panel-geometry variants, dead config knobs and the per-matrix layout disp",
+      "signature": "memory:weight_repack_implementation:prune",
+      "mechanism": "Every tuning sweep and sentinel experiment that lands leaves its unselected variants compiled in; after the parent's win only one layout is ever chosen, so the alternatives are pure guard surface and code the off-spec grader exercises without benefit \u2014 deleting them shrinks the fast-path precondition set (less to fall back from, fewer untested branches) at zero runtime cost.",
+      "target_bottleneck": "decode weight-layout code complexity (dead repack variants)",
+      "preconditions": {
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "batch_sizes": "[1, 4]",
+        "sampling": "greedy"
+      },
+      "invariants": [
+        "the retained layout produces byte-identical repacked weights to the incumbent (same deterministic transform), so decode numerics are unchanged by construction",
+        "the shape/dtype guard to the original GGUF layout is kept \u2014 it is what makes off-spec shapes correct and is explicitly not the pruning target",
+        "load_s should not rise; if pruning forces re-verification of the transform, that check is already the repair candidate's job"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ Neoverse-V2 / llama.cpp / t1",
+          "run": "cpp-llama-t1",
+          "case_id": "b5824d82ff90d3df-4b5166c5a9bb7855-2",
+          "ratio": 1.0152379602505266,
+          "score": 1.0988006155351806,
+          "delivered": [],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "7c02402afafb",
+      "title": "Simplify the sampling loop to one guarded path \u2014 the general loop with the live-config eos check \u2014 and delete the specialised never-check-eos variant the gen-1 ",
+      "signature": "runtime:sampling_loop:deduplicate",
+      "mechanism": "Specialisation accretes paths: after the eos fix there are two greedy loops differing only in one integer compare; collapsing to the always-checked loop removes a branch that nothing re-tests and a divergence risk on off_eos, while the check itself is one compare after an argmax against a 90 ms/step memory-bound step it cannot measurably affect.",
+      "target_bottleneck": "decode host-path complexity (redundant sampling special cases)",
+      "preconditions": {
+        "sampling": "greedy",
+        "temperature": "0.0",
+        "ignore_eos": "True",
+        "batch_sizes": "[1, 4]",
+        "max_new_tokens": 16
+      },
+      "invariants": [
+        "the guard is kept, not removed: the eos check still runs every step on the live sampling config, so ignore_eos=False (off_eos, batch 2) still stops at eos exactly as the reference does",
+        "single path means the fused-argmax epilogue, if landed, feeds the same checked loop \u2014 no second consumer to keep in sync",
+        "deterministic: same argmax, same compare, same stop decision run to run"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ Neoverse-V2 / llama.cpp / t1",
+          "run": "cpp-llama-t1",
+          "case_id": "b5824d82ff90d3df-9144a77a4d528ff9-2",
+          "ratio": 1.0371643413403642,
+          "score": 1.1225317229023903,
+          "delivered": [],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "4029134ae94e",
+      "title": "Branch from the gen-1 1.01x state (before any repack) and take the OS page-management route the lineage never took: madvise(MADV_SEQUENTIAL) plus posix_fadvise(",
+      "signature": "memory:weight_file_page_policy:prefetch",
+      "mechanism": "If the 1 GB of weights is mmap-backed and cold, each decode step's first touch of a layer's pages serializes minor faults and 4 KB readahead against the GEMV, capping the achieved stream well under the GEMV probe; kernel-level sequential advice issues 128 KB+ readaheads a layer ahead, overlapping DRAM latency with compute without any in-loop instruction changes \u2014 a route the lineage left untested while it pursued in-process prefetch.",
+      "target_bottleneck": "decode weight streaming \u2014 page-fault and readahead serialization on the mmap'd weights",
+      "preconditions": {
+        "model": "Qwen2.5-0.5B",
+        "params": "494M f16 ~988MB",
+        "engine": "llama.cpp mmap",
+        "threads": "1",
+        "batch_sizes": "[1, 4]",
+        "sampling": "greedy"
+      },
+      "invariants": [
+        "page policy changes no bytes and no arithmetic \u2014 weights are read exactly as the file holds them, results bit-identical",
+        "guard: advise calls only on the weight mapping, best-effort (return values ignored), so filesystems without the support are a silent no-op, not a failure",
+        "deterministic: readahead placement does not alter access order or values"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ Neoverse-V2 / llama.cpp / t1",
+          "run": "cpp-llama-t1",
+          "case_id": "b5824d82ff90d3df-ca79c2b0e333eab0-2",
+          "ratio": 1.120860918267651,
+          "score": 1.2131172347199315,
+          "delivered": [
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "85ee5bebfcc3",
+      "title": "Choose the CPU attention backend (flash vs KV-computed path) at untimed load by a one-shot probe, since a different attention backend is explicitly contract-all",
+      "signature": "kernel:attention_prefill_and_decode:reorder",
+      "mechanism": "the two backends trade KV-materialisation cost against online softmax work; picking by measurement at load (untimed) installs the faster one for the run's shapes without hand-tuning, and the choice is a pure algorithm swap the contract permits.",
+      "target_bottleneck": "prefill attention \u2014 backend choice never measured on this host",
+      "preconditions": {
+        "device": "cpu",
+        "engine": "llama.cpp",
+        "batch_sizes": "[1, 4]",
+        "max_prompt_len": "288",
+        "kv_heads": "2, head_dim 64"
+      },
+      "invariants": [
+        "guard: probe failure or off-spec shapes fall back to the engine default backend",
+        "backend numerics must still pass the 1e-4 raw-tolerance gate on all off-spec legs before selection is kept \u2014 otherwise default is kept"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ Neoverse-V2 / llama.cpp / t1",
+          "run": "cpp-llama-t1",
+          "case_id": "f51f3aeaf6206849-9edf4e28604bfc4b-3",
+          "ratio": 1.1430058542550416,
+          "score": 1.386600101182569,
+          "delivered": [
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "ab13620f890d",
+      "title": "[sentinel 0] reserve the compute graph once and reuse it across decode calls (decode_graph)",
+      "signature": "graph:decode_graph:reserve_the_compute_graph_once_and_reuse_it_across_decode_calls_0",
+      "mechanism": "llama_decode runs the graph-reservation and buffer-splitting machinery on every call even when the batch shape did not change; under a fixed batch and context the reservations can be made once at construction (untimed) and the steady-state call can skip re-reserving and re-splitting",
+      "target_bottleneck": "decode_graph",
+      "preconditions": {
+        "batch_sizes": "[1, 4]",
+        "device": "cpu"
+      },
+      "invariants": [
+        "the same ops run with the same shapes and produce the same logits",
+        "the general path still runs for any shape outside the declared facts"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ Neoverse-V2 / llama.cpp / t1",
+          "run": "cpp-llama-t1",
+          "case_id": "f51f3aeaf6206849-2c3dc3bdeb63aed4-3",
+          "ratio": 1.1315221277863625,
+          "score": 1.3726689946846051,
+          "delivered": [
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "0190816f1eb9",
+      "title": "Repair off_batch8 (1.274x) with an LRU cache of reserved decode graphs and plans keyed on the encountered (batch, KV-length bucket), so batch 8 gets the reserve",
+      "signature": "graph:graph_plan_reservation:cache",
+      "mechanism": "the incumbent reserves for the declared batch shape; every other shape either rebuilds reservations per call or skips the fast path, which is why off_batch8 lags off_long; a keyed cache makes the first call the only expensive one and the reservation itself is pure scheduling with no numeric content.",
+      "target_bottleneck": "off_batch8 decode path \u2014 off-spec shapes rebuild graph reservations every call",
+      "preconditions": {
+        "device": "cpu",
+        "engine": "llama.cpp",
+        "max_model_len": "2048",
+        "fast_path_shapes": "any (M, kv bucket), LRU-bounded"
+      },
+      "invariants": [
+        "key mismatch or cache eviction \u2192 general per-call path (the guard is kept, just made rare)",
+        "reservation is scheduling only \u2014 no arithmetic change, artifacts identical",
+        "cache bound prevents unbounded growth under adversarial shape churn"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ Neoverse-V2 / llama.cpp / t1",
+          "run": "cpp-llama-t1",
+          "case_id": "e4ae403721f365be-16a8a7360d0461be-5",
+          "ratio": 1.0234549388875955,
+          "score": 1.4186033595808374,
+          "delivered": [],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "7d658709dd72",
+      "title": "Extend the proven untimed load-time probe from the attention backend to the f16 vec_dot/mul_mat kernel family, timing each candidate kernel on the exact decode ",
+      "signature": "kernel:mul_mat_microkernel:reorder|runtime:vec_dot_kernel_selection:cache",
+      "mechanism": "llama.cpp selects its f16 dot kernel by build flags rather than measured shape; SVE-vs-scalar and unroll variants differ several-fold on GEMV-shaped work; a load-time probe (the same untimed pattern that won 1.14x on attention) installs the fastest kernel per (M,N,K) bucket, changing only how the same f16-operand, fp32-accumulated dots execute.",
+      "target_bottleneck": "decode kernel dispatch \u2014 b1 weight stream at 4 GB/s and b4 at 1 GB/s of the 11 GB/s GEMV ceiling",
+      "preconditions": {
+        "device": "cpu",
+        "engine": "llama.cpp",
+        "dtype": "float16",
+        "batch_sizes": "[1, 4]",
+        "threads": "1"
+      },
+      "invariants": [
+        "candidate kernels restricted to fp32 accumulation with a fixed sequential-K order, so no reassociation beyond the contract's allowance",
+        "load-time numeric spot-check of each candidate against the reference kernel within 0.0001 relative before installing",
+        "runtime guard: shapes or CPU features not matching the probed set fall back to default dispatch"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ Neoverse-V2 / llama.cpp / t1",
+          "run": "cpp-llama-t1",
+          "case_id": "e4ae403721f365be-f302c3f0c7c8d33f-5",
+          "ratio": 1.0312767248707324,
+          "score": 1.4294450795745486,
+          "delivered": [],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "fddac45cae49",
+      "title": "MADV_HUGEPAGE a 2 MB-aligned remap of the load-time repacked weight arena, not just the mmap'd GGUF and KV cache - the champion's hot path reads the repacked co",
+      "signature": "memory:repacked_weight_arena:cache",
+      "mechanism": "the earlier hugepage win advised the original GGUF mapping and the KV cache, but the repack moved the hot reads into a malloc'd arena backed by 64 KB base pages; the per-step ~494 MB walk now takes TLB refills inside the bandwidth-saturated GEMV, and hugepage backing removes them the same way it did for the mmap'd regions",
+      "target_bottleneck": "TLB pressure on the repacked weight stream (memory term, distinct from kernel dispatch)",
+      "preconditions": {
+        "device": "cpu",
+        "threads": "1",
+        "engine": "llama.cpp",
+        "dtype": "float16",
+        "max_model_len": "2048",
+        "batch_sizes": "[1, 4]"
+      },
+      "invariants": [
+        "page-size change only - every byte and its address order unchanged, arithmetic untouched",
+        "untimed load-side remap; guard falls back to base pages on failure",
+        "reproducible run to run"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ Neoverse-V2 / llama.cpp / t1",
+          "run": "cpp-llama-t1",
+          "case_id": "53494f776db6d6a7-7a87d6c1da132dbb-6",
+          "ratio": 1.0106128414876445,
+          "score": 1.4446155536193666,
+          "delivered": [
+            "prefetch"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "9dd73e94b734",
+      "title": "Decide the weight layout once at untimed load (guard: dtype f16 and supported matmul shapes) and delete the per-call original-vs-repacked dispatch branch in the",
+      "signature": "runtime:matmul_layout_dispatch:reorder",
+      "mechanism": "after the repack landed, the per-call branch re-tests a condition that cannot change mid-run since the GGUF is immutable after load; one decision point removes a branch from every matmul call of every step and removes the divergence risk of the two paths disagreeing on an off-spec shape",
+      "target_bottleneck": "per-call layout dispatch branch in the hottest matmul path (accreted special case)",
+      "preconditions": {
+        "engine": "llama.cpp",
+        "device": "cpu",
+        "dtype": "float16",
+        "batch_sizes": "[1, 4]"
+      },
+      "invariants": [
+        "the load-time guard is kept and still protects unsupported dtypes and shapes - unsupported models fall back to the original GGUF path exactly as before",
+        "off-spec requests use the same model and shapes so they run the same decided layout",
+        "no arithmetic change - the branch never changed numerics, only which bytes were read"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ Neoverse-V2 / llama.cpp / t1",
+          "run": "cpp-llama-t1",
+          "case_id": "53494f776db6d6a7-9bde359a2ab8a973-6",
+          "ratio": 1.0103065359516505,
+          "score": 1.4441777066780936,
+          "delivered": [],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "895fd3101214",
+      "title": "Extend the CPU repack framework to F16: at untimed load, repack the big f16 GEMV weights (per-layer wq/wk/wv/wo, ffn gate/up/down, tied output head) into an 8-r",
+      "signature": "kernel:f16_vec_dot:vectorize|memory:weight_layout:repack",
+      "mechanism": "ggml-cpu already has a repack buffer type that rewrites quantised weights into tile layouts the gemv/gemm kernels prefer; F16 tensors are the one big consumer it does not cover. Registering an f16 tile type routes mul_mat for the repacked tensors to a kernel that streams one interleaved 8-row panel (activation row loaded once per tile, one contiguous prefetch stream per panel, four SVE accumulator chains kept busy) instead of eight separate row walks; the 896/4864-wide rows leave a scalar tail on the stock path.",
+      "target_bottleneck": "decode weight-stream efficiency (memory layout term: ~1.0 GB of f16 weights read per token, 96% of step time)",
+      "preconditions": {
+        "engine": "llama.cpp",
+        "device": "cpu",
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "batch_sizes": "[1, 4]",
+        "threads": "1",
+        "sampling": "greedy"
+      },
+      "invariants": [
+        "element order and reduction tree of every output row's dot product are unchanged by the interleave, so logits are bitwise identical",
+        "tensors whose row geometry does not fit the tile stay on the stock f16 path; dispatch is shape-agnostic so off_batch8/off_long/off_eos take the same route",
+        "repack happens once at untimed load and is deterministic (pure data rearrangement), so runs reproduce exactly; the GGUF file on disk and the GgufTensorCensus dtype stand-in the grader reads are untouched"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_driver",
+          "case_id": "115e3257580bd92e-895fd31012141203-0",
+          "ratio": 1.26036754677885,
+          "score": 1.2560992488440217,
+          "delivered": [
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "28c1a800b201",
+      "title": "One untimed load-time autotuner that deepens the existing auto flash-attention probe to the whole decode kernel family: it times flash-attn on/off, several accu",
+      "signature": "kernel:attention_backend:probe|kernel:f16_vec_dot:probe",
+      "mechanism": "The probe runs a handful of dummy decode steps per candidate over the declared shapes at load (untimed, before the first scored token), takes medians over repeats, and installs the winner; every candidate is a complete, shape-generic kernel, so nothing about the off-spec guards changes -- selection, not specialisation, is the mechanism. This is the same untimed one-shot-probe pattern that measured 1.14x for the attention backend alone.",
+      "target_bottleneck": "decode kernel selection (kernel term: llama.cpp picks its f16 dot and attention path from build flags, never from measurement of these shapes)",
+      "preconditions": {
+        "engine": "llama.cpp",
+        "device": "cpu",
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "batch_sizes": "[1, 4]",
+        "threads": "1",
+        "sampling": "greedy"
+      },
+      "invariants": [
+        "only kernels with the same accumulation order as the stock path are eligible (bitwise identical logits); any variant that reorders reductions is excluded or gated behind the quality gate before install",
+        "probe is deterministic (fixed shapes, fixed repeat count, median selection) and runs entirely at untimed load, so the scored path is branch-free and reproducible",
+        "keep-default guard when candidate spread < 3% protects against probe noise on a loaded machine",
+        "all candidates are correct for arbitrary shapes; off_batch8/off_long/off_eos run the installed kernel unchanged"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_driver",
+          "case_id": "115e3257580bd92e-28c1a800b2010ad4-0",
+          "ratio": 1.0100760817985202,
+          "score": 1.0066554084679677,
+          "delivered": [
+            "compiled_kernel",
+            "prefetch",
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "40149d8422c1",
+      "title": "deepen#3: stop hard-coding the tile8 geometry \u2014 an untimed load-time probe times the tile kernel family (KP in {32,64,128}, rows in {4,8}, pair-fma vs widening ",
+      "signature": "kernel:tile_kernel_dispatch:cache|memory:repack_type_selection:reorder|runtime:engine_construction:cache|runtime:probe_result_memo:cache",
+      "mechanism": "The parent replaced a build-flag kernel choice with a load-time layout but still picked the layout by hand. This makes the choice measured: at untimed construction the engine times each candidate kernel/layout on the declared decode and prefill shapes and installs the winner per weight class (attn projections vs FFN vs tied head differ in K and row count, so their optimal panel geometry can differ). Every timed candidate is a complete, correct kernel, so the probe only chooses among correct paths; co-tenant noise during the probe is absorbed by medians and only mis-prices the choice, never cor",
+      "target_bottleneck": "kernel-selection term: the parent fixed GGML_F16_TILE8_ROWS=8 and GGML_F16_TILE8_KP=64 by hand; the wrong geometry for the 896/4864/151936-row weight classes is unmeasured lost throughput inside decode",
+      "preconditions": {
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "batch_sizes": "[1, 4]",
+        "sampling": "greedy",
+        "device": "cpu",
+        "threads": "1"
+      },
+      "invariants": [
+        "probe runs only at untimed load before the first scored token \u2014 zero scored-time overhead",
+        "every candidate is a full correct kernel with the same fixed combine order; selection changes speed, never numerics of a given installed kernel",
+        "guard: any shape that fails a candidate's divisibility keeps the parent's tile8 (or stock) path \u2014 the probe cannot install a kernel for a shape it cannot serve",
+        "off-spec shapes hit the installed kernels through the same shape-generic dispatch and fall back to the stock path when guards fail"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_driver",
+          "case_id": "4699cdf5c9edaa1f-2b7492c21d06ffca-2",
+          "ratio": 1.026089621526052,
+          "score": 1.2888704028455205,
+          "delivered": [
+            "compiled_kernel",
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "e8967f1017bb",
+      "title": "deepen#1: extend the parent's load-time F16 repack one step further down the byte axis \u2014 quantise every big f16 GEMV/GEMM weight at untimed load into an 8-row Q",
+      "signature": "kernel:prefill_gemm:vectorize|kernel:tile8_dot_gemm_kernels:vectorize|memory:f16_weight_repack_buffer:quantize|memory:repack_type_selection:reorder|runtime:src1_staging_in_forward_mul_mat:cache",
+      "mechanism": "The parent proved the untimed load-time repack hook and the tile-layout GEMV/GEMM dispatch; this deepens the same hook from a byte-permuting repack to a byte-shrinking one. Each 8-row x 64-col f16 panel becomes per-row 32-element int8 blocks with f16 scales, so the per-token weight stream drops from ~2 bytes/elem to ~1.06 and the dot switches from widened-f16 FMA chains to SVE2 int8 MMA. Decode (bandwidth-bound at ~22 GB/s) gets ~1.8x fewer bytes; prefill (FMA-bound) gets ~2x MAC density; activation staging already rewrites src1 in wdata so per-block activation quantisation rides the existing ",
+      "target_bottleneck": "decode weight-stream memory bandwidth (~1 GB of f16 weights streamed per token at batch 1, ~22 GB/s effective) plus prefill FMA throughput on the same tensors",
+      "preconditions": {
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "batch_sizes": "[1, 4]",
+        "sampling": "greedy",
+        "device": "cpu",
+        "threads": "1",
+        "quality_budget": "tier 3"
+      },
+      "invariants": [
+        "quantisation is a fixed deterministic transform (round-half-to-even, fixed 32-element blocks, f16 scales) applied once at untimed load \u2014 bit-identical run to run",
+        "the per-block dot combine order is fixed (int8 sdot accumulate, then scale-multiply, then f32 add in panel order) and does not depend on batch shape",
+        "guard chain: q8 tile traits require 2-D contiguous F16 weight, ne00 % 64 == 0, ne01 % 8 == 0, SVE2 int8 MMA present; failure falls back to f16 tile8 traits, then to the stock mul_mat path",
+        "off-spec requests (batch 8, prompt 900-1200, ignore_eos=False) run the same shape-generic kernels, only slower-or-equal, never incorrect"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_driver",
+          "case_id": "4699cdf5c9edaa1f-9b82ba587a7ed252-2",
+          "ratio": 1.2062780767484487,
+          "score": 1.5152049861007375,
+          "delivered": [
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "bbbf3be57a98",
+      "title": "deepen#4: dispatch prefill-sized GEMMs (ne11 above a measured threshold, the 512-token ubatches) off the tile8 dot-group kernel onto a register-tiled f32-accumu",
+      "signature": "graph:mul_mat_dispatch:reorder|kernel:prefill_sgemm:overlap|memory:weight_buffers:cache",
+      "mechanism": "The parent's traits class captured mul_mat for the repacked tensors at every batch shape, including prefill, where the 16-row-block dot-group loop was never the intended winner \u2014 it just came along with the weights. Keeping an un-repacked shadow copy and dispatching by ne11 gives prefill back a register-tiled f16 sgemm (weight-panel reuse across a full MR x NR tile, f32 accumulators) while decode keeps the tile layout that won 1.23x. RAM cost ~1 GB, untimed; per-pass bandwidth is unchanged because each pass reads exactly one of the two layouts. The shadow is written once at load and read-only ",
+      "target_bottleneck": "prefill compute term: the tile8 gemm services the 160-1200-token prefill ubatches with a per-row dot-group inner loop (weight loads and horizontal reductions reissued per activation row) that a register-tiled GEMM amortises across its MR x NR tile",
+      "preconditions": {
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "batch_sizes": "[1, 4]",
+        "sampling": "greedy",
+        "device": "cpu",
+        "threads": "1",
+        "prefill_ubatch": "512"
+      },
+      "invariants": [
+        "dispatch is by ne11 only, a shape fact the kernel already asserts; any ne11 not covered by the threshold keeps the parent's tile8 gemm \u2014 off-spec shapes can never reach a new slow path, only the parent's measured one",
+        "numerics: the sgemm accumulates in f32 over the same K with a fixed tile order \u2014 deterministic run to run; accumulation ORDER differs from the tile8 dot, which must be reported with quality numbers",
+        "shadow copy is produced at untimed load from the GGUF bytes before repacking overwrites t->data, one memcpy, never mutated after",
+        "guards: if the sgemm path is unavailable (build flags) or src1 is non-contiguous, forward_mul_mat falls through to the tile8 gemm as today"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_driver",
+          "case_id": "4699cdf5c9edaa1f-075b70483ab0edd7-2",
+          "ratio": 1.1947152102819645,
+          "score": 1.500680878217703,
+          "delivered": [
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "f7da0c13c229",
+      "title": "deepen#4: extend the parent's measured ne11 dispatch down into the batched-decode range - the untimed probe also times ne11 in {2,4,8,16} and can hand batch-2/4",
+      "signature": "graph:mul_mat_dispatch_for_repacked_tensors:cache|kernel:panel_widen_gemm:vectorize|runtime:untimed_prefill_dispatch_probe:configure",
+      "mechanism": "The parent's own mechanism - decide the kernel by measured ne11 at untimed load - simply had its measurement grid stop at 32. Batch-2/4/8 decode sits below the grid and so inherited the widening dot-group kernel by default, not by measurement. Extending the probe's grid and letting it install the winner for small M either captures the 89-vs-72 GF/s form (plus fewer accumulator reductions) for the off-declared shapes, or measures that the parent's kernel already wins there and installs nothing - a measured no-op rather than a guess.",
+      "target_bottleneck": "batched-decode compute (b4_batch's 6 decode steps, off_batch8 and off_eos decode): activation rows 2-16 currently run the 72 GF/s widening dot-group form with per-row accumulator churn, while the parent proved the 89-97 GF/s svmla_f16 form wins at prefill sizes",
+      "preconditions": {
+        "batch_sizes": "[1, 4] plus off-spec batch 8 and batch 2",
+        "sampling": "greedy",
+        "threads": "1",
+        "engine": "llama.cpp",
+        "dtype": "float16",
+        "decode_rows": "ne11 in [2,16] (ne11 == 1 keeps the proven vec_dot path, ne11 >= threshold keeps the pw path)"
+      },
+      "invariants": [
+        "the probe is untimed (construction only) and its choice is fixed for the run - reproducible given the same machine, and the existing mode-1/kill-switch override forces the parent's kernels",
+        "no numerics change at M=1 or prefill: those paths are untouched; small-M pw uses f32 accumulation widened per K-panel, same as the parent's pw",
+        "every M range falls back to a parent kernel when the probe cannot measure or the pw_m symbol is absent",
+        "off-spec shapes are graded and take the same dispatch, which is exactly why off_batch8 is on the measurement grid"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_driver",
+          "case_id": "f4745cc57d5f2a53-f872b365fec537de-3",
+          "ratio": 1.0147662844197076,
+          "score": 1.522840358888682,
+          "delivered": [
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "06403127472a",
+      "title": "deepen#3: cut the largest single tensor out of the per-token weight stream \u2014 at untimed load build a second q8 screening copy of the 151936x896 tied output head",
+      "signature": "kernel:fused_greedy_argmax_screen_exact_rescore:vectorize|memory:q8_screening_copy_of_the_output_head:cache",
+      "mechanism": "The failed quantising candidates of this lineage put int8 noise straight into the winning logit and lost the 23-question gate (0.9130); this design keeps every emitted token's logit exact: the q8 copy only ranks rows, the top-64 candidate rows (whole 8-row tiles, <=512 rows of gather) are then dotted against the hidden state from the parent's untouched f16 tile8 head, and argmax is taken over those exact values. The head's ~272 MB f16 stream per token collapses to ~136 MB of q8 plus a sub-1 MB gather, an ~13% cut of the whole b1 decode stream, and the engine's per-step 608 KB logits copy plus ",
+      "target_bottleneck": "output-head byte volume in the per-token weight stream (head = 27.5% of the ~989 MB a b1 decode step reads; logits+argmax host work per step)",
+      "preconditions": {
+        "model": "Qwen2.5-0.5B",
+        "engine": "llama.cpp",
+        "device": "cpu",
+        "threads": "1",
+        "sampling": "greedy",
+        "tied_embeddings": "true",
+        "fast_path_topk0": 1
+      },
+      "invariants": [
+        "fast path only when topk==0 and temperature==0; generate_logits (topk>0) always computes the full exact logits via the parent's head MUL_MAT",
+        "the emitted token is argmax over exact f16 tile8 dot products of the candidate rows \u2014 q8 values never enter the selected logit; when the margin guard trips, the full exact head pass runs and the result is bit-identical to the parent's",
+        "q8 screening copy is deterministic (fixed rounding, fixed combine order), reproducible run to run",
+        "guards: head dims divisible by tile geometry, q8 copy built at untimed load, else the parent's path runs unchanged"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_driver",
+          "case_id": "ef388cc71f5108c1-3c9e5a54a24f271c-5",
+          "ratio": 1.0189184644627862,
+          "score": 1.5516501601008144,
+          "delivered": [
+            "compiled_kernel",
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "0c496da7ee9c",
+      "title": "deepen#2: merge the proven Q8_0-style quantising tile8 repack onto this lineage for the DECODE body weights (ffn gate/up/down, wq/wk/wv/wo) with int8 svdot deco",
+      "signature": "graph:prefill_path:reorder|kernel:decode_dot:vectorize|memory:body_weight_side_conversion:repack|memory:quality_self_check:cache|runtime:kernel_dispatch_probe:cache",
+      "mechanism": "The single largest per-step term is the ~716 MB of f16 body weights the GEMV stream walks every decode step; the lineage already proved (recipe e8967f, +17.5% on its parent, local accuracy held) that an untimed load-time q8 conversion of these tensors both halves the bytes and replaces the widening f16 dot with the far denser int8 svdot. This deepens the parent's side-copy pattern from the head to the whole body while keeping the head's exact rescore reading untouched f16 data \u2014 the one component whose quantisation put noise straight into the winning logit and failed the gate last time. Prefil",
+      "target_bottleneck": "decode per-step weight-stream bytes and dot throughput over the ~716 MB of body weights (the largest per-step term the head screen did not touch)",
+      "preconditions": {
+        "device": "cpu",
+        "threads": "1",
+        "sampling": "greedy",
+        "batch_sizes": "[1, 4]",
+        "model": "Qwen2.5-0.5B",
+        "ffn": "4864",
+        "hidden_size": "896",
+        "quality_budget": "tier 3 allows block-wise mixed-precision quantisation including sub-8-bit",
+        "fast_path_body_shapes": "2-D f16, K multiple of 64, rows >= 512, row count NOT vocab-sized (head excluded)"
+      },
+      "invariants": [
+        "prefill and every fallback path produce the parent's exact logits (f16 tile8 kernels, unchanged dispatch); only probe-installed decode windows route to q8",
+        "q8 kernels are deterministic: fixed quantisation rounding, fixed panel combine order, single thread \u2014 reproducible run to run",
+        "per-call guards: shape, SVE vector length 16, single thread; any failure falls to the f16 tile8 kernel for that call",
+        "the head screen's exact rescore keeps reading the f16 tile8 head \u2014 the winning logit never carries body-quantisation noise beyond the hidden-state change the budget licenses"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_driver",
+          "case_id": "c29940925565c029-17ed75cc18444090-6",
+          "ratio": 1.038648288849598,
+          "score": 1.6116187836819156,
+          "delivered": [
+            "compiled_kernel",
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "76da624b3163",
+      "title": "deepen#3: give prefill-sized mul_mats their own kernel \u2014 above a measured ne11 threshold (the 48-1200-token ubatches) dispatch off the dot/panel schedule onto a",
+      "signature": "graph:mul_mat_dispatch:reorder|kernel:prefill_gemm:vectorize|runtime:untimed_threshold_probe:cache",
+      "mechanism": "The seed's panel was built for the decode shape and its 2-row x 4-column tile is the widest tile one register file pass can hold with bit-exact accumulators; at prefill widths the same schedule leaves FMA density and activation reuse on the table. The 2x4_1g trick already in panel-f16.h (walk k once per live group, fold partials from stack slots in the reference order) lets a tile go wider than one pass's register budget while keeping every output column's own accumulator chain unchanged, so a 4x16 tile issues up to 4 FMAs per loaded weight vector instead of 2 and reads each activation row onc",
+      "target_bottleneck": "generate: prefill compute term \u2014 b4_batch is dominated by its up-to-768-token prefill (decode is only ~0.5 s of its 5.8 s wall) and off_long by 900-1200-token prompts",
+      "preconditions": {
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "device": "cpu",
+        "engine": "llama.cpp",
+        "threads": "1",
+        "batch_sizes": "[1, 4]",
+        "sampling": "greedy",
+        "fast_path_arch": "aarch64-sve2",
+        "fast_path_ne11_min": 64
+      },
+      "invariants": [
+        "bit-exact by construction: each output column keeps its own accumulator chain (4 sub-step groups folded (g0+g1)+(g2+g3), svaddv per half) exactly as ggml_vec_dot_f16 does; the tile only changes which columns share a weight sweep, not any column's summation tree",
+        "guard: the dispatch tests ne11 and the SVE2/SVE-width conditions per op; below the threshold, non-contiguous src1, broadcast heads or mmla row groups keep the panel/general path that runs today",
+        "off-spec (off_long 900-1200 tokens, off_batch8) takes the same large-nc path \u2014 it is a generic shape property, not a declared-fact specialisation",
+        "reproducible: no data-dependent choices; the load-time threshold probe takes medians and installs a constant"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_combined_evolve",
+          "case_id": "8181417abee6f09c-2866f57f79c99dea-0",
+          "ratio": 1.0285617807182634,
+          "score": 1.6498375313861482,
+          "delivered": [
+            "compiled_kernel",
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "4a934ba4f7ca",
+      "title": "deepen#4: cut the single largest tensor out of the per-token stream \u2014 at untimed load build a Q8_0 screening copy of the 151936x896 tied output head and run a t",
+      "signature": "kernel:two_stage_head_argmax:reorder|memory:head_screening_copy:cache",
+      "mechanism": "Every decode step pays a full 151936-row f16 matvec to produce one argmax (the llama_logits_row_argmax scan inside llama_context::decode_greedy_step today). A q8 copy halves the streamed bytes of that stage, and only the ~32 candidate rows the ranking surfaces need their exact f16 dot, so the f16 stream of the head collapses from 272 MB to a few KB of hot rows plus the 136 MB q8 sweep. The winner's logit value is recomputed exactly in f16, so the greedy token selection is exact whenever the margin guard accepts; when the guard cannot certify that no unscreened row could beat the refined top se",
+      "target_bottleneck": "generate: output-head GEMV bytes \u2014 the tied head is ~272 MB f16, ~27% of every decode step's stream and the one tensor deepen#2 deliberately leaves alone",
+      "preconditions": {
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "tied_embeddings": "True",
+        "device": "cpu",
+        "engine": "llama.cpp",
+        "threads": "1",
+        "batch_sizes": "[1, 4]",
+        "sampling": "greedy",
+        "fast_path_topk": 0,
+        "fast_path_nc": 1
+      },
+      "invariants": [
+        "the emitted token and its logit are exact: stage 2 computes the winner in f16 with the reference dot, and the margin guard (q8 error bound per row, derived from the per-block scale, compared against the gap between the refined top set and the first unrefined rank) refuses rather than guesses",
+        "guard: any step whose ranking fails the margin test, any caller with topk > 0, any batch shape with nc != 1, and any library without the head hook runs the general full-head path unchanged",
+        "deterministic: fixed K=32, fixed row order, fixed rounding in the q8 copy \u2014 identical tokens run to run",
+        "the q8 copy is read-only after load and lives beside the f16 head, so the fallback costs nothing to keep"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_combined_evolve",
+          "case_id": "8181417abee6f09c-587f866f7e588772-0",
+          "ratio": 1.0216936299405777,
+          "score": 1.6388208543749414,
+          "delivered": [
+            "compiled_kernel",
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "8f7356ace86d",
+      "title": "deepen#2: push the same untimed load-time repack hook one step further down the byte axis \u2014 quantise every big body weight into Q8_0 tile blocks at load and run",
+      "signature": "kernel:int8_tile_gemv:vectorize|memory:quantising_weight_repack:repack|runtime:load_time_quality_probe:cache",
+      "mechanism": "The single largest per-step term is the f16 body-weight stream; halving it by storing the weights as Q8_0 tile blocks (~380 MB) roughly doubles the effective bandwidth the GEMV sees on a stream that is already running at ~11 GB/s against a measured ~19 GB/s local ceiling. The conversion happens entirely on the untimed load clock inside the repack buffer type (each 8x64 f16 panel becomes per-row symmetric q8 blocks with a fixed sequential combine order); decode mul_mat over those tensors dispatches through the already-present q8_0 tile kernel instances in repack.cpp. The tied output head is del",
+      "target_bottleneck": "generate: bytes streamed per decode step \u2014 ~716 MB of f16 body weights walked once per token on a single-thread bandwidth-bound GEMV",
+      "preconditions": {
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "device": "cpu",
+        "engine": "llama.cpp",
+        "threads": "1",
+        "batch_sizes": "[1, 4]",
+        "sampling": "greedy",
+        "quality_budget": "tier3",
+        "fast_path_body_dtype": "Q8_0",
+        "head_stays": "f16"
+      },
+      "invariants": [
+        "deterministic quantisation: fixed rounding, fixed sequential order, no data-dependent choices, so the same weights are produced every run (reproducibility is a contract requirement)",
+        "guard: the quality probe runs at untimed load on the declared quality set before the q8 path is installed; a probe result that would breach the 0.05/0.15 gate leaves the f16 repack installed instead",
+        "guard: any tensor failing tile divisibility or any non-F32 src1 falls back to the f16/stock path via the existing supports_op decline; off-spec requests run the same shape-general kernels or the general mul_mat",
+        "the f16 originals remain in the read-only GGUF mapping, so the fallback needs no reload",
+        "quality numbers are reported with any speedup claim, as the contract requires"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_combined_evolve",
+          "case_id": "8181417abee6f09c-8871b5e670925001-0",
+          "ratio": 2.20461229902985,
+          "score": 3.536250501700529,
+          "delivered": [
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "ac52dc7a126b",
+      "title": "deepen#2: attack the one big f16 weight the parent deliberately left exact \u2014 build an untimed q8_0 tile copy of the 151936x896 tied output head, compute the per",
+      "signature": "kernel:logits_matvec:dispatch|memory:load_time_screening_copy:quantize|runtime:fused_greedy_sampling:rescore",
+      "mechanism": "The head matvec currently streams 272 MB of f16 every decode step to produce one argmax. A q8_0 tile copy halves the streamed bytes and rides the same tile kernels the body already uses; the emitted token stays the exact-f16 argmax because only the candidate *selection* uses the quantised scores \u2014 the q8 error must move a non-top-16 row past the whole top-16 slice to change the answer, which the accuracy gate prices. Same weight bytes, same graph shape, only which buffer the decode mul_mat reads and a 16-row rescore after the scan.",
+      "target_bottleneck": "generate / f16 output-head byte stream (the largest single remaining f16 term: ~272 MB of the ~652 MB streamed per b1 step, 42% of it; the parent's repack excludes it by name via the static repack_f16_q8_is_head test)",
+      "preconditions": {
+        "device": "cpu",
+        "threads": "1",
+        "sampling": "greedy",
+        "model": "Qwen2.5-0.5B tied embeddings, vocab 151936, hidden 896",
+        "batch_sizes": "[1, 4]",
+        "quality_budget": "tier 3",
+        "head_geometry": "ne[0]=896 %32==0, ne[1]=151936 %4==0"
+      },
+      "invariants": [
+        "the emitted token is the exact f16 argmax of the rescored top slice \u2014 bit-identical to the parent whenever the q8 top-16 contains the f16 argmax (the overwhelmingly common case); generate_logits top-k values are read from the f16 path, unchanged",
+        "guards: the fast head path requires the q8 copy to exist, the row count to be whole b rows (the same condition llama_decode_greedy_step already declines on \u2014 decline falls back to the parent's f16 matvec + argmax for that step only), and headroom at load; every refusal is the parent's exact behaviour",
+        "q8 conversion uses the parent's deterministic sequential roundf quantiser, so the copy is bit-reproducible run to run and the rescore order is fixed candidate-descending \u2014 combine order is stable",
+        "off-spec scenarios route through the same guards: off_long prefill and off_batch8 rows either qualify geometrically or take the f16 path; nothing depends on batch size 1/4"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_combined_evolve",
+          "case_id": "ffec2a232b0d96d2-4dead57cb3281c3d-1",
+          "ratio": 1.2365782577560889,
+          "score": 4.372850484381935,
+          "delivered": [
+            "prefetch",
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "0574cb6d5af6",
+      "title": "deepen#4: give the streamed weight bytes a translation-friendly home \u2014 allocate the repack tile buffer and the weight arena 2 MiB-aligned with MADV_HUGEPAGE (hu",
+      "signature": "memory:repack_buffer_allocation:reallocate|memory:weight_arena_placement:align|runtime:placement_guard:guard",
+      "mechanism": "A decode step walks ~10 K distinct 64 KiB pages of tile and arena bytes with one thread; the dTLB covers a fraction of that, so the stream serialises on page-table walks the parent's NUMA work never addressed. Backing the same bytes with transparent hugepages multiplies TLB reach by 32-512x for exactly the ranges the step sweeps. No byte changes, no kernel changes, no arithmetic changes \u2014 only the page size the mapping sits on, decided once at untimed load.",
+      "target_bottleneck": "memory translation bandwidth of the decode weight sweep (achieved stream rate vs local-read ceiling \u2014 the residual the byte-count math leaves unexplained after the parent's NUMA placement and q8 repack)",
+      "preconditions": {
+        "device": "cpu",
+        "threads": "1",
+        "os": "linux aarch64 64 KiB base pages",
+        "model": "Qwen2.5-0.5B (~380 MB q8 tile buffer + ~272 MB f16 head mapped per step)",
+        "sampling": "greedy",
+        "batch_sizes": "[1, 4]"
+      },
+      "invariants": [
+        "numerics unchanged: the mapping's contents are copied/read identically; only page size and alignment differ \u2014 token streams must be bit-identical to the parent (a falsification test, since nothing here touches a float)",
+        "every guard refuses downward: no THP answer, no smaps confirmation, or allocation failure leaves the parent's malloc'd buffer and map-then-copy arena exactly as today",
+        "the placement is taken before the q8 conversion first-touches the tile pages, so the conversion's own faults land on the aligned range (ordering guard in _load)",
+        "off-spec requests read the same mappings \u2014 nothing about the page size depends on batch, prompt length or sampling"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_combined_evolve",
+          "case_id": "ffec2a232b0d96d2-907b1bc8d7b601a4-1",
+          "ratio": 1.1537730535604234,
+          "score": 4.080030539501599,
+          "delivered": [
+            "prefetch"
+          ],
+          "claimed_not_delivered": [
+            "threads"
+          ]
+        }
+      ]
+    },
+    {
+      "recipe_id": "56911f818f70",
+      "title": "deepen#3: the prefill gemm re-streams each weight matrix nrows/4 times \u2014 this plan creates a 16-column register-tiled variant of the q8_0 tile gemm (and an inte",
+      "signature": "graph:repack_traits_dispatch:dispatch|kernel:q8_0_tile_gemm:vectorize|runtime:untimed_load_time_kernel_probe:measure",
+      "mechanism": "After the parent's conversion, prefill is int8 compute + an accidentally quadratic-in-rows weight traffic pattern: the gemm's loop order (y outer, x inner) re-reads the whole weight matrix once per 4-row activation group, ~4.6 MB per ffn matrix times 72 groups at 288 tokens. Widening the column blocking to 16 keeps each weight tile resident across four times the output columns, cutting weight re-streams 4x without touching the per-output accumulation order \u2014 outputs stay bit-identical, so the quality gate is untouched by construction. The graph layer routes by ne11 so decode (nrows<=8, weights",
+      "target_bottleneck": "deepen#3 \u2014 prefill weight re-streaming: forward_mul_mat_one_chunk walks 4 weight columns per pass over all activation row-groups, so a 288/480-token prefill pays each ffn matrix ~72/120 times from L3",
+      "preconditions": {
+        "model": "Qwen2.5-0.5B",
+        "engine": "llama.cpp",
+        "batch_sizes": "[1, 4]",
+        "min_prompt_len": "48",
+        "max_prompt_len": "288",
+        "quality_budget": "tier 3",
+        "prefill_tile": "register_tiled"
+      },
+      "invariants": [
+        "bit-identical logits: the K-block accumulation order per output element is unchanged by column widening or y/x interchange; the load-time probe only chooses between bit-identical variants",
+        "guard: hosts without the mmla-int8 path run the generic gemm; tensors whose geometry does not divide the tile stay on the general path; ne11 below the measured threshold uses the parent's exact kernel",
+        "the threshold is measured at untimed construction, never a hand-carried constant (this machine's probe is absent, so the default is the measured-on-first-load value with the parent kernel as fallback)"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_combined_evolve",
+          "case_id": "613317586c83200e-9658072ce34bd046-2",
+          "ratio": 1.067432140908533,
+          "score": 4.667721154416724,
+          "delivered": [
+            "simd"
+          ],
+          "claimed_not_delivered": [
+            "reduced_precision"
+          ]
+        }
+      ]
+    },
+    {
+      "recipe_id": "4f91fd574deb",
+      "title": "Stop re-packing the same f32 activation into f16 five times per layer: memoise the src1->wdata conversion per graph execution keyed on the src1 tensor identity,",
+      "signature": "kernel:f32_f16_row_conversion:vectorize|runtime:mul_mat_src1_packing_loop:cache",
+      "mechanism": "Every body mul_mat converts its f32 src1 rows into f16 wdata at the start of its own compute call. wq, wk and wv consume the same hidden-state tensor and gate and up consume the same post-attention-norm tensor, so a prefill ubatch converts the same rows five times per layer \u2014 on the order of 125M elements and ~300 MB of read+write traffic per b1_chat prefill, a real fraction of the prefill wall that sits between the panel calls and cannot overlap them on a single thread. A per-execution memo keyed on the src1 pointer, shape and a version stamp lets the later siblings reuse the first sibling's ",
+      "target_bottleneck": "prefill f16 operand-conversion stream: the redundant fp32->fp16 packing of identical src1 tensors at the head of each of the seven body matmuls, between the panel calls",
+      "preconditions": {
+        "engine": "llama.cpp",
+        "device": "cpu",
+        "threads": 1,
+        "dtype": "float16",
+        "model": "Qwen2.5-0.5B",
+        "batch_sizes": "[1, 4]"
+      },
+      "invariants": [
+        "the memo reuses a copy only when src1 data pointer, ne10, ne11 and the version stamp all match a copy written earlier in the same graph execution; any mismatch or first use packs exactly as today",
+        "packed values are bit-identical either way \u2014 the same deterministic conversion of the same f32 inputs",
+        "wdata per-node offsets are unchanged; the memo maps key to (node, wdata offset) and is invalidated at execution end so a later non-sibling reuse of the scratch cannot serve stale rows",
+        "decode steps pack five 1x896 rows per layer; the memo is neutral-to-positive there and the general path is untouched everywhere"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_v2",
+          "case_id": "52d52fcc270813a2-fe697d76fccd4c3b-3",
+          "ratio": 1.0150199611192987,
+          "score": 1.7261486216333453,
+          "delivered": [
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": [
+            "threads"
+          ]
+        }
+      ]
+    },
+    {
+      "recipe_id": "45447680b90e",
+      "title": "deepen#1: break the prefill per-core widening-FMLAL roof with a chunked f16-accumulate FMLA panel tile (8 MAC/instr vs 4), promoting partial sums to f32 every C",
+      "signature": "kernel:mul_mat_dispatch:reorder|kernel:prefill_mul_mat_panel:vectorize|runtime:load_calibration:cache",
+      "mechanism": "Prefill is compute-bound at ~2.2 widening-FMLAL/cycle; SVE FMLAL retires 4 f16 products/instr (even lanes, FMLAL2 the odd) while non-widening FMLA.H retires 8/instr, ~2x MAC density. Accumulate in f16 within a chunk of C elements then promote the chunk sum into the f32 accumulator, bounding accumulation error to ~sqrt(C)*2^-11 (C=32 ~0.2-0.3%, below the Q8_0 0.004 rung that lost 2/28). Weights stay bit-exact f16 - only accumulator precision changes, so this is not weight quantisation. Promotion overhead amortises only for C>=64, so load calibration picks the smallest C that both beats the wide",
+      "target_bottleneck": "prefill GEMM compute at the per-core widening-FMLAL roof (~2.4s of b1_chat 3.687s wall and ~5.1s of b4_batch 5.888s) - the largest term",
+      "preconditions": {
+        "device": "cpu",
+        "engine": "llama.cpp",
+        "threads": "1",
+        "dtype": "float16",
+        "model": "Qwen2.5-0.5B",
+        "tensor_parallel_size": "1"
+      },
+      "invariants": [
+        "weights remain exact f16; only accumulation precision changes",
+        "combine order fixed: ascending chunks, f32 promotion at each chunk boundary, deterministic C and per-tensor arm -> reproducible run to run",
+        "untimed load calibration engages the f16-accum arm only where measured throughput gain exceeds threshold AND refdata self-check loss is 0; otherwise the parent widening-FMLAL tile runs",
+        "off-spec shapes (nc residue, ragged prefill, off_batch8/off_long/off_eos) and any tensor whose calibration fails take the parent widening tile",
+        "SPEC_F16_ACCUM=0 restores the parent everywhere"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_v2",
+          "case_id": "3d9be4561727f29a-45447680b90e5c26-7",
+          "ratio": 1.0763477432960944,
+          "score": 1.857936173488715,
+          "delivered": [
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "b25871d92847",
+      "title": "deepen#3: extend the parent's chunked f16-accumulate mechanism to the attention QK gemm \u2014 the tiled prefill FA path still computes KQ through the f32-accumulato",
+      "signature": "kernel:flash_attn_ext_tiled:vectorize|runtime:fa_hacc_guard:cache",
+      "mechanism": "The body panel already runs 8-MAC/instr f16-accumulate, but the tiled FA path (taken at prefill, neq1>=64) computes KQ = Q x K^T through the generic f32-accumulator simd_gemm at <=4 MAC/instr. QK is a clean DK=64 dot per (query, key) pair, exactly the shape the parent's hacc tile licenses: accumulate the 64 products in f16 (8 FMLA.8H), promote once to f32 into KQ_r. The softmax, mask add, scale and the f32 online-softmax state machine downstream are untouched, so only the QK matmul's accumulator precision changes. This attacks the attention compute term that grows as deepen#1 shrinks the body,",
+      "target_bottleneck": "generate | the f32 simd_gemm KQ tile in ggml_compute_forward_flash_attn_ext_tiled (attention QK compute, a different component/resource from the body panel)",
+      "preconditions": {
+        "device": "cpu",
+        "threads": "1",
+        "engine": "llama.cpp",
+        "sampling": "greedy",
+        "tensor_parallel_size": "1",
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "batch_sizes": "[1, 4]",
+        "fast_path_fa_prefill_rows": ">=64",
+        "fast_path_head_dim": "64"
+      },
+      "invariants": [
+        "Q and K operands are f16 (Q packed from f32 with one rounding); the DK=64 dot promotes to f32 in a fixed order, reproducible run to run",
+        "the f32 KQ_r buffer, scale, mask add, softcap and softmax are byte-for-byte the parent's; only the gemm that fills KQ_r changes",
+        "guarded on f16 KV, DK==64, no alibi/softcap/sinks and the tiled path's existing fact tests; any miss keeps simd_gemm; decode (one_chunk path) is untouched",
+        "the engine token-equivalence guard licenses the arm; SPEC_FA_QK_HACC=0 reproduces the parent"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_v2",
+          "case_id": "67ced06eec3c1d13-b25871d928476da2-8",
+          "ratio": 1.0108570878588892,
+          "score": 1.8781079497604902,
+          "delivered": [
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "79a82564aaee",
+      "title": "deepen#2: widen the hacc register tile from 2x4 to 2x8 \u2014 the f16 chunk chains cost one register per cell (not the widening tile's eight), so a 2-row x 8-col til",
+      "signature": "kernel:mul_mat_f16_panel:vectorize|runtime:hacc_calibration:cache|runtime:hacc_dispatch:reorder",
+      "mechanism": "The parent's hacc tile keeps 8 f16 chains + 16 f32 accumulators + 6 operands = 30 registers, which caps it at 2x4. Because an f16 chunk chain is ONE register per cell (the widening tile needed eight f32 accumulator vectors per cell, which is why the earlier widening 2x8 spilled 32 chains and regressed), a 2x8 hacc tile keeps 16 f16 chains + 10 operands = 26 registers and parks only the promoted f32 accumulators on the stack. One weight-row sweep then serves 8 token columns instead of 4: load-issues per MAC drop from 6/64 to 10/128, the 16-row weight block is re-read nc/8 times instead of nc/4,",
+      "target_bottleneck": "generate | operand load-issue and L1 weight-block / activation re-reads per MAC in the prefill hacc tile (the load side of the body GEMM, distinct from the promotion overhead deepen#1 takes)",
+      "preconditions": {
+        "device": "cpu",
+        "threads": "1",
+        "engine": "llama.cpp",
+        "sampling": "greedy",
+        "tensor_parallel_size": "1",
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "batch_sizes": "[1, 4]",
+        "fast_path_prefill_nc": ">=16",
+        "fast_path_K_family": "[896, 4864]"
+      },
+      "invariants": [
+        "same f16 operands and same chunked f32 promotion order as the 2x4 hacc; combine order fixed ascending-k, reproducible run to run",
+        "dispatch tests every fact (nc>=16, even nr, n%8==0, calibrated C, svcntw within the spill width); any miss keeps the 2x4 hacc or the lossless widening tile",
+        "decode (nc<=8) and off-spec shapes never reach the 2x8 arm; the token-equivalence guard and RMSE cap license it exactly as the 2x4 arm",
+        "SPEC_HACC_W8=0 reproduces the parent bit-for-bit (the A/B arm)"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_v2",
+          "case_id": "67ced06eec3c1d13-79a82564aaeed41b-8",
+          "ratio": 1.2688088677140241,
+          "score": 2.357365892569143,
+          "delivered": [
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "e0ad13c3cb79",
+      "title": "deepen#1: ascend the hacc chunk-width ladder \u2014 pick the LARGEST C that holds the numerical budget and token-equivalence instead of the smallest that is faster, ",
+      "signature": "kernel:mul_mat_f16_panel:vectorize|runtime:hacc_calibration:reorder|runtime:hacc_token_guard:reorder",
+      "mechanism": "Prefill is compute-bound and the parent's hacc tile already retires 8 MAC/instr FMLA.8H, but its load-time probe returns the SMALLEST C that beats widening and holds RMSE<=0.003 \u2014 measured C=64 at ~1.13x. The promotion epilogue (16 FCVTL + 16 FADD + 8 f16 zeroes per chunk) is paid K/C times, so raising C to 512 cuts that overhead ~8x and reaches ~1.69x at RMSE ~1.1e-3, still under the same cap. The probe is changed to keep the fastest passing C and the engine's existing token-equivalence guard is changed to descend the ladder rather than reject to zero, so the largest C that preserves every gr",
+      "target_bottleneck": "generate | per-chunk f32 promotion + f16 zeroing overhead inside ggml_mul_mat_f16_panel_2x4_hacc (the body prefill GEMM compute term)",
+      "preconditions": {
+        "device": "cpu",
+        "threads": "1",
+        "engine": "llama.cpp",
+        "sampling": "greedy",
+        "tensor_parallel_size": "1",
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "batch_sizes": "[1, 4]",
+        "fast_path_prefill_nc": ">=16",
+        "fast_path_K_family": "[896, 4864]"
+      },
+      "invariants": [
+        "weights and activations stay bit-exact f16; only accumulator precision changes, and the cross-chunk combine stays f32 in a fixed ascending-k order, so the result is reproducible run to run",
+        "the C choice is cached keyed on checkpoint identity + kernel-version tag (hacc-v2), so every construction installs the same widths \u2014 no run-to-run re-roll",
+        "every greedy token on the fixed local b1/b4 prompts must match the widening arm or the family descends the ladder; C=0 keeps the lossless widening tile",
+        "decode shapes (nc<=8) and any K not in {896,4864}, odd nr, or nc<16 keep the lossless widening path; off_batch8/off_long/off_eos fall back exactly as the parent's guards already do",
+        "RMSE<=0.003 and finiteness on the conservative synthetic activations remain the numerical licence; the tier-3 accuracy gate is what licenses quality"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_v2",
+          "case_id": "67ced06eec3c1d13-e0ad13c3cb796f60-8",
+          "ratio": 1.2992302898837402,
+          "score": 2.4138869532672302,
+          "delivered": [],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "00a04fe945db",
+      "title": "deepen#3: ascend the hacc chunk-width ladder past its current 512 ceiling \u2014 add 1024 and 2048 rungs to the untimed probe and the token-guard descent, and raise ",
+      "signature": "kernel:hacc_c_cap:reorder|runtime:hacc_ladder:cache|runtime:hacc_probe:cache|runtime:hacc_verify:reorder",
+      "mechanism": "The promotion epilogue is paid K/C times, so kernel speed grows monotonically with C until the f16 within-chunk run length exceeds the numerical budget. The parent's probe stops at 512 (Cs[4]) and the kernel already accepts C<=1024, so 1024 is an unmeasured rung the tile can run today; 2048 needs only the cap raised. At K=4864 the promotion overhead is ~7% of tile instructions at C=512, ~3.5% at 1024 and ~2% at 2048, so ascending captures the remaining epilogue margin on whichever family's activations tolerate the longer f16 run. The ascent rule, the RMSE<=0.003 numerical licence and the token",
+      "target_bottleneck": "generate | the f16->f32 promotion epilogue (16 FCVTL + 16 FADD + 8 zeroes) paid K/C times inside the hacc tile \u2014 the residual overhead the C ascent left at C=512",
+      "preconditions": {
+        "device": "cpu",
+        "threads": "1",
+        "engine": "llama.cpp",
+        "sampling": "greedy",
+        "batch_sizes": "[1, 4]",
+        "dtype": "float16",
+        "model": "Qwen2.5-0.5B",
+        "tensor_parallel_size": "1",
+        "fast_path_c": "hacc armed, K in {896,4864}, C a multiple of 32 with 64<=C<=2048",
+        "hacc_armed": "ggml_panel_f16_hacc_get()==1"
+      },
+      "invariants": [
+        "the f32 cross-chunk sum and the promote/zero combine order are unchanged at every C; only the within-chunk f16 run length grows",
+        "the ascent keeps the same RMSE<=0.003 + speed>1.03 + larger-C tie-break, and _hacc_verify still requires every greedy token to match before a rung is left on",
+        "a rung that exceeds the budget or flips a token descends to the largest token-exact C (512 or below) or off; the widening general path is the floor",
+        "the cache tag bump (v3) forces re-measurement so the new rungs are selected reproducibly rather than inheriting a stale 512 pick"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_v2",
+          "case_id": "017e19af45a70ec0-00a04fe945db7a6a-9",
+          "ratio": 1.0180284136296245,
+          "score": 2.4574055057158857,
+          "delivered": [
+            "compiled_kernel"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "aecf4913a53b",
+      "title": "deepen#1: extend the parent's chunked f16-accumulate FMLA mechanism from the body GEMMs into the tiled flash-attention's two f32 simd_gemm calls (KQ over DK=64 ",
+      "signature": "kernel:flash_attn_ext_tiled:vectorize|kernel:simd_gemm:vectorize|runtime:hacc_calibrate:cache|runtime:hacc_verify:reorder",
+      "mechanism": "The body hacc doubled MAC density (8 f16 products/instr FMLA.8H vs 4 widening) but the tiled FA still runs two f32 simd_gemm GEMMs at half that density AND pays a scalar f16->f32 pack of every K and V tile. KQ's inner dimension is DK=64, so a single f16 chunk (C>=64) accumulates the whole dot with ~sqrt(8)*2^-11 relative error and no promotion; PV accumulates f16 within a KV tile then promotes into the f32 VKQ32 accumulator that the online softmax rescales. Keeping K/V/Q f16 halves the attention operand bytes and removes the pack pass; the f32 softmax state machine and combine order are untouc",
+      "target_bottleneck": "generate | attention KQ/PV f32 simd_gemm + the scalar f16->f32 Kcache/Vcache pack (the S^2-scaling prefill term the body hacc did not touch)",
+      "preconditions": {
+        "device": "cpu",
+        "threads": "1",
+        "engine": "llama.cpp",
+        "sampling": "greedy",
+        "batch_sizes": "[1, 4]",
+        "dtype": "float16",
+        "model": "Qwen2.5-0.5B",
+        "tensor_parallel_size": "1",
+        "fast_path_attention": "tiled FA (use_tiled) at prefill nc>=16, f16 KV, DK==DV==64, no alibi/softcap",
+        "hacc_armed": "ggml_panel_f16_hacc_get()==1"
+      },
+      "invariants": [
+        "ic-ascending online-softmax order, f32 M/S/expf and the per-row rescale are bit-unchanged; only the KQ and PV GEMM accumulator precision changes",
+        "the FA hacc arm runs only when use_tiled holds (f16 KV, DK==DV==64, no alibi/softcap, prefill nc>=16); every decode shape (nc<=8) and any unsupported K/V type keeps the f32 simd_gemm / one_chunk general path",
+        "the arm is left on only after _hacc_verify reproduces every greedy token on the fixed local prompts; a mismatch disables FA hacc (f32 general path) independently of the body C",
+        "C is cached against the checkpoint identity (deterministic tie-break to larger C), so the selection reproduces run to run"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_v2",
+          "case_id": "017e19af45a70ec0-aecf4913a53b817c-9",
+          "ratio": 1.0158033345338242,
+          "score": 2.452034416316546,
+          "delivered": [
+            "compiled_kernel",
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "80223d6c6806",
+      "title": "deepen#2: make the FFN chain f16-native end to end \u2014 gate/up hacc GEMMs write f16 dst, silu(gate)*up runs as one fused f16 NEON pass, and ffn_down reads that f1",
+      "signature": "graph:build_ffn:reorder|kernel:mul_mat_f16_panel_2x4_hacc:vectorize|kernel:silu_mul_f16:vectorize|runtime:hacc_verify:reorder",
+      "mechanism": "The parent's hacc made the FFN GEMMs f16-accumulate internally but still promotes to an f32 dst, runs silu and mul as f32 elementwise passes over the 4864-wide intermediate, and re-packs that f32 intermediate to f16 for ffn_down. Keeping the intermediate f16 from the GEMM epilogue onward removes two f32 dst write+read passes (gate/up), halves the silu*mul elementwise bytes, and lets ffn_down read its src1 directly (the one_chunk path already bypasses wdata when src1->type==vec_dot_type). ggml already ships ggml_compute_forward_silu_f16, so the fused f16 silu*mul is a small kernel, not new arit",
+      "target_bottleneck": "generate | FFN inter-GEMM f32 round-trips: gate/up f32 dst write+read, the f32 silu*mul elementwise pass, and the f32->f16 pack of down's single-consumer src1",
+      "preconditions": {
+        "device": "cpu",
+        "threads": "1",
+        "engine": "llama.cpp",
+        "sampling": "greedy",
+        "batch_sizes": "[1, 4]",
+        "dtype": "float16",
+        "model": "Qwen2.5-0.5B",
+        "tensor_parallel_size": "1",
+        "fast_path_ffn": "hacc armed (C>0) at prefill nc>=16, f16 body weights, no ffn bias/scale",
+        "hacc_armed": "ggml_panel_f16_hacc_get()==1"
+      },
+      "invariants": [
+        "the f32 cross-chunk sum inside the hacc tile is unchanged; the only new rounding is the f16 dst store and the f16 silu*mul, both fixed-order NEON ops that reproduce run to run",
+        "the f16 chain is built only when the hacc arm is armed and nc>=16; decode (nc<=8) and any ffn bias/scale or non-f16 weight shape keep the f32 general path",
+        "_hacc_verify must reproduce every greedy token with the f16 chain on; a mismatch reverts build_ffn to f32 intermediates (general path), never an unverified approximation",
+        "ffn_down reading f16 src1 directly uses the existing src1->type==vec_dot_type branch, so its combine order is the panel's, unchanged"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_v2",
+          "case_id": "017e19af45a70ec0-80223d6c68068571-9",
+          "ratio": 1.0146490457825053,
+          "score": 2.449248093759434,
+          "delivered": [
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "e85f07858f2a",
+      "title": "deepen#1: extend the parent's chunked f16-accumulate FMLA mechanism into the tiled flash-attention KQ and PV GEMMs, replacing the two f32 simd_gemm rectangles w",
+      "signature": "kernel:fa_f16_packs:reorder|kernel:flash_attn_ext_tiled:vectorize|runtime:bindings:cache|runtime:fa_hacc_api:cache|runtime:hacc_calibration:reorder",
+      "mechanism": "The body hacc made the prefill GEMMs cheap, exposing the attention GEMMs: the tiled FA still runs KQ and PV as f32 simd_gemm (FMLA.4S, 4 MAC/instr) over f32-widened K/V/Q/P. Converting the operands to f16 and accumulating with FMLA.8H (8 MAC/instr) doubles MAC density on both rectangles, and keeping K/V/P in f16 removes the hoisted f32 K/V pack traffic. Online softmax stays f32; only the two GEMMs and their packs change. Because attention is S^2, the win scales with prompt length (sibling measured +1.8% declared, +9.3% off_long).",
+      "target_bottleneck": "generate | prefill attention S^2 GEMM compute \u2014 the f32 simd_gemm KQ/PV term inside ggml_compute_forward_flash_attn_ext_tiled (ops.cpp:10069,10121), the largest prefill term the body hacc ladder left untouched; grows quadratically so it dominates off_long.",
+      "preconditions": {
+        "device": "cpu",
+        "threads": "1",
+        "engine": "llama.cpp",
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "sampling": "greedy",
+        "batch_sizes": "[1, 4]",
+        "fast_path_kv_type": "F16",
+        "fast_path_dk_dv": "64",
+        "fast_path_tiled_fa_min_rows": "64"
+      },
+      "invariants": [
+        "guard F16 KV + DK==64 (KQ) / DV==64 (PV) + tiled path (neq1>=GGML_FA_TILE_MIN_ROWS); any miss runs the f32 simd_gemm general path",
+        "decode never reaches tiled FA (neq1<64) so decode numerics are untouched",
+        "online-softmax f32 arithmetic and per-row ic-ascending combine order are unchanged; the f16 chunk tree is fixed (one chunk per 64-elem reduction)",
+        "off-spec / arbitrary (non-causal) masks fall back to the f32 rectangle",
+        "SPEC_FA_HACC=0 kill switch; construction-time token guard on fixed local prompts, FA dropped first on mismatch"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_v2",
+          "case_id": "2a5721652ab7da64-e85f07858f2ab5fa-10",
+          "ratio": 1.0103985602876904,
+          "score": 2.4829589850183744,
+          "delivered": [
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "e3c8bc8d8d19",
+      "title": "deepen#3: halve the decode output-head byte stream with a load-time Q8_0 shadow of the tied head used only to shortlist candidate rows under a per-block contain",
+      "signature": "kernel:head_gemv_shortlist:reorder|memory:head_weight_shadow:cache|runtime:logits_path:cache",
+      "mechanism": "Decode is bandwidth-bound at ~20 GB/s on the ~988 MB f16 weight stream; the tied head alone is 272 MB (~13 ms/step). A Q8_0 shadow halves that to ~145 MB. The Q8 GEMV gives approximate logits whose error is bounded per Q8 block by (max|activation| in the block) * (block scale / 2); a row whose upper bound cannot beat the current K-th best lower bound is provably not the argmax and is skipped. Only the K shortlisted rows are recomputed in exact f16 (the same 1col accumulation tree), so the winning token is bit-identical to the full f16 head while ~136 MB/step of head bytes are never streamed. T",
+      "target_bottleneck": "generate | tied output-head f16 weight stream (272 MB/step, ~27% of the bandwidth-bound decode weight stream)",
+      "preconditions": {
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "threads": "1",
+        "sampling": "greedy",
+        "batch_sizes": "[1, 4]",
+        "tied_embeddings": "True",
+        "vocab": "151936",
+        "fast_path_batch": "1 (per-row greedy, nth==1)",
+        "fast_path_topk": "0"
+      },
+      "invariants": [
+        "greedy argmax is bit-identical: shortlisted rows are recomputed in exact f16 with the parent's 1col combine order; the Q8 pass only prunes rows that cannot win under the per-block bound",
+        "guard: shortlist only for greedy, nth==1, single logit row per sequence, f16 head with a Q8 shadow present; topk callers, multi-output prefills, batch>1 multi-row heads and missing shadow run the full f16 head unchanged",
+        "containment bound is per Q8 block using the live activation max; if the bound cannot guarantee containment (e.g. degenerate scales) fall back to full f16",
+        "off-spec requests take the full f16 head; no declared-shape-only assumption beyond greedy/nth==1"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_v2",
+          "case_id": "ced2004311a9ddf5-e3c8bc8d8d19258e-11",
+          "ratio": 1.0216681972196386,
+          "score": 2.5348293067602743,
+          "delivered": [
+            "compiled_kernel",
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    },
+    {
+      "recipe_id": "0e86a0c82a1f",
+      "title": "deepen#1: extend the parent's chunked f16-accumulate FMLA mechanism from the body GEMMs into both tiled flash-attention rectangles (KQ and PV), which still run ",
+      "signature": "kernel:fa_hacc_probe:cache|kernel:flash_attn_ext_tiled:vectorize|runtime:hacc_calibration:reorder|runtime:token_guard:reorder",
+      "mechanism": "The parent broke the prefill widening-FMLAL roof for the body GEMMs with a chunked f16-accumulate FMLA.8H tile (8 MAC/instr vs 4), but the two tiled-FA rectangles (QK^T and P\u00b7V) still run the lossless widening simd_gemm path. This ports the SAME mechanism into FA: a 4x4 f16-chain tile accumulates each K=64 rectangle in one f16 chunk (the largest the shape holds) and promotes once to f32 exactly. Because DK=DV=64 the f16 packs (K16/V16T/Q16/P16) alias the existing f32 scratch at half bytes, so no wdata resize is needed and the latent FA-tiled under-allocation is sidestepped. The online softmax ",
+      "target_bottleneck": "tiled-FA KQ/PV GEMM compute (the prefill S^2 attention term; small on declared shapes, largest on off_long)",
+      "preconditions": {
+        "device": "cpu",
+        "threads": "1",
+        "engine": "llama.cpp",
+        "tensor_parallel_size": "1",
+        "model": "Qwen2.5-0.5B",
+        "dtype": "float16",
+        "sampling": "greedy",
+        "batch_sizes": "[1, 4]",
+        "max_model_len": "2048",
+        "head_dim": "64",
+        "fast_path_fa": "kv->type==F16 && q->type==F32 && DK==DV==64 && tiled FA path selected",
+        "fa_mode": "2 (KQ+PV)"
+      },
+      "invariants": [
+        "FA hacc fires only when kv->type==F16 && q->type==F32 && DK==DV==64 && the tiled path is selected; any miss runs the parent's lossless widening FA rectangles",
+        "the f16 packs ALIAS the existing f32 scratch at half bytes so no wdata resize is needed; online softmax/mask/scale stay f32 and the cross-chunk combine order is the parent's exact widening + f32 FADDP tree",
+        "the only roundings are the C/8=8 fused f16 adds per lane inside the single K=64 chunk; promotion to f32 is exact (FCVTL/FCVTL2)",
+        "greedy tokens verified on fixed local prompts; FA mode descends 2->1->0 on mismatch; SPEC_FA_HACC=0 / mode 0 restores the parent",
+        "the cache tag is lineage-unique (hacc-fa-v1) and the digest must carry fa_mode; a stale body-only digest disables the arm"
+      ],
+      "observations": [
+        {
+          "target": "Qwen2.5-0.5B @ unknown on unknown / llama.cpp / t3",
+          "run": "qcl_evolve_v2",
+          "case_id": "15b4d5b72ef319e4-0e86a0c82a1f5488-12",
+          "ratio": 1.0118600563427746,
+          "score": 2.5648925251577674,
+          "delivered": [
+            "reduced_precision",
+            "simd"
+          ],
+          "claimed_not_delivered": []
+        }
+      ]
+    }
+  ]
+}
